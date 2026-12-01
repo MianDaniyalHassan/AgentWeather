@@ -2,283 +2,883 @@
 
 # 🌦️ AgentWeather
 
-### Agentic Multi-Metric Weather & AQI Forecasting System
+<img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=24&duration=3000&pause=1000&color=89B4FA&center=true&vCenter=true&width=760&lines=24-Hour+Weather+%26+AQI+Forecasting;Four+LangGraph+Agents%2C+Zero+Servers;Ingest+%E2%86%92+Train+%E2%86%92+Forecast+%E2%86%92+Alert+%E2%86%92+Self-Monitor;Built+for+Lahore%2C+one+of+the+world%27s+most+polluted+cities" alt="Typing SVG" />
 
-**Six metrics. 24 hours ahead. Four LangGraph agents. Zero servers to babysit.**
+**An agentic forecasting system that predicts weather and air quality 24 hours ahead, writes hazard alerts for different audiences, composes a news-style weather report, and watches itself for drift, retraining its own models when the data or the error changes. It runs entirely on GitHub Actions and Hopsworks.**
 
-[![Python](https://img.shields.io/badge/Python-3.10+-3776AB?logo=python&logoColor=white)](https://www.python.org/)
-[![LangGraph](https://img.shields.io/badge/LangGraph-Agents-1C3C3C)](https://www.langchain.com/langgraph)
-[![Hopsworks](https://img.shields.io/badge/Hopsworks-Feature%20Store-1EB182)](https://www.hopsworks.ai/)
-[![GitHub Actions](https://img.shields.io/badge/CI%2FCD-GitHub%20Actions-2088FF?logo=githubactions&logoColor=white)](https://github.com/features/actions)
-[![Streamlit](https://img.shields.io/badge/Dashboard-Streamlit-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
+<br/>
 
-**[🚀 Live Dashboard](#)** · **[📄 Project Report](#)** · **[🐛 Report a Bug](../../issues)**
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![LangGraph](https://img.shields.io/badge/LangGraph-4_Agents-1C3C3C?style=for-the-badge&logo=langchain&logoColor=white)
+![Hopsworks](https://img.shields.io/badge/Hopsworks-Feature_Store-1EB182?style=for-the-badge)
+![PyTorch](https://img.shields.io/badge/PyTorch-LSTM-EE4C2C?style=for-the-badge&logo=pytorch&logoColor=white)
+![scikit-learn](https://img.shields.io/badge/scikit--learn-Ridge_%7C_RF-F7931E?style=for-the-badge&logo=scikitlearn&logoColor=white)
+![GitHub Actions](https://img.shields.io/badge/CI%2FCD-GitHub_Actions-2088FF?style=for-the-badge&logo=githubactions&logoColor=white)
 
-*Built for the 10Pearls SHINE Internship, Cohort 10 (2026)*
+![License](https://img.shields.io/badge/License-MIT-a6e3a1?style=flat-square)
+![Status](https://img.shields.io/badge/Status-Active_Development-89b4fa?style=flat-square)
+![City](https://img.shields.io/badge/City-Lahore%2C_PK-f9e2af?style=flat-square)
+![Program](https://img.shields.io/badge/10Pearls_SHINE-Cohort_10_(2026)-585b70?style=flat-square)
+
+<br/>
+
+[Quick Start](#-quick-start) •
+[Introduction](#-introduction) •
+[Architecture](#%EF%B8%8F-system-architecture) •
+[The Agents](#-the-agents) •
+[Models & Results](#-models--results) •
+[Pipelines & CI/CD](#%EF%B8%8F-pipelines--cicd) •
+[Configuration](#%EF%B8%8F-configuration) •
+[FAQ](#-faq)
 
 </div>
 
 ---
 
-## ✨ What is AgentWeather?
+## 🚀 Quick Start
 
-AgentWeather forecasts **six weather and air-quality metrics for the next 24 hours** on a fully managed, serverless stack. On top of the forecasting models sits a **LangGraph agent layer** that:
+Six steps from clone to a full agent run.
 
-- 🔮 produces the forecast,
-- 🚨 writes hazard alerts tailored to different audiences,
-- 📰 composes a news-style weather report,
-- 📉 watches for data and model drift and triggers retraining on its own.
+### Step 1 — Clone and install
 
-Every agent decision is logged, so the system is auditable end to end.
-
----
-
-## 🎯 Metrics Predicted
-
-| # | Metric | Unit |
-|---|--------|------|
-| 1 | **Air Quality Index (AQI)** | index |
-| 2 | **Temperature** | °C |
-| 3 | **Precipitation** | mm and rain probability |
-| 4 | **Humidity** | % |
-| 5 | **UV Index** | index |
-| 6 | **Wind** | speed and direction |
-
-Models are evaluated with **RMSE, MAE and R²**, and always compared against a **naive baseline** (the value from 24 hours ago).
-
----
-
-## 🏗️ Architecture
-
-```mermaid
-flowchart LR
-    A[Weather & Pollution APIs] -->|raw data| B[① Feature Generation]
-    B -->|features| C[(Feature Store &<br/>Model Registry)]
-    C -->|features, targets| D[② Model Training]
-    D -->|models| C
-
-    subgraph L[③ Agentic Reasoning Layer · LangGraph]
-        F[Forecast Agent] --> G[Alert Agent] --> H[Weather Report Agent]
-        I[Drift Agent]
-    end
-
-    C -->|features, models| F
-    F -->|forecasts| C
-    C -->|features, forecast errors| I
-    I -. retrain trigger .-> D
-
-    H -->|forecasts, alerts, report| W[④ Web App]
+```bash
+git clone https://github.com/MianDaniyalHassan/AgentWeather.git
+cd AgentWeather
+python -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
 ```
 
-**Four stages:** ingest and engineer features → train and register models → reason with agents → serve through a dashboard.
+### Step 2 — Add your keys
+
+Create a `.env` file in the repo root (it is git-ignored):
+
+```env
+HOPSWORKS_API_KEY=your_key
+HOPSWORKS_PROJECT=your_project_name
+AQICN_TOKEN=your_waqi_token
+AQICN_STATION=12345            # optional: station uid, see find_station.py
+GROQ_API_KEY=your_groq_key
+```
+
+Not sure which AQICN station is closest to your city? Run `python find_station.py` and it prints nearby stations sorted by distance.
+
+### Step 3 — Backfill history (builds your training data)
+
+```bash
+python -m ingestion.backfill --dry-run                    # preview, writes nothing
+python -m ingestion.backfill --start 2024-01-01           # fetch, engineer features, write to Hopsworks
+```
+
+### Step 4 — Run one ingestion cycle
+
+```bash
+python -m ingestion.hourly --dry-run
+python -m ingestion.hourly
+```
+
+### Step 5 — Train, compare, and register models
+
+```bash
+python -m training.train --refresh          # re-read Hopsworks, train everything, promote winners
+python -m training.train --no-registry      # local run, does not touch the Model Registry
+```
+
+### Step 6 — Run the agent graph
+
+```bash
+python -m agents.run
+```
+
+You will see the 24-hour forecast, any triggered alerts with their per-audience text, the weather report (when one is due), and a summary of every drift check.
+
+> 💡 Prefer to just watch it work? Fork the repo, add the secrets from [Configuration](#%EF%B8%8F-configuration), and enable the three workflows. Ingestion, forecasting, alerting, drift checks and retraining then run on their own.
+
+---
+
+## 📖 Introduction
+
+### Why AgentWeather exists
+
+Lahore regularly sits among the most polluted cities on Earth. In the data this project collected (**25,194 hourly records, January 2024 to November 2026**), the US AQI averaged about **152** ("Unhealthy"), never dropped below **56**, and peaked at **538**. Temperature swings from about 3 °C in winter to over 46 °C in summer. For the people living here, "what will the air and weather be like tomorrow" is a health question, not small talk.
+
+Most forecast products give one number per metric and stop there. They do not tell a parent, an elderly person with asthma, and a construction worker three different things about the same smoggy morning. They also do not tell you when they have quietly become wrong.
+
+**AgentWeather closes both gaps.** It forecasts, it explains, and it supervises itself:
+
+- It **forecasts** eight targets 24 hours ahead from hourly fused weather and pollution data.
+- It **alerts** using fixed, auditable hazard rules, then asks an LLM to turn each hazard into plain advice for the **general public**, **sensitive groups** and **outdoor workers**.
+- It **reports** with a short news-style weather summary generated from the forecast and the active alerts.
+- It **monitors itself** for data drift and model drift, notifies the team, and dispatches a retraining run when something is genuinely off.
+- It **logs everything** (forecasts, LLM calls, drift checks, registry decisions) to the Feature Store, so every decision can be audited.
+
+### Project objectives
+
+| # | Objective | Status |
+|---|-----------|--------|
+| F1 | Hourly ingestion, fusion and imputation of weather and AQI data | ✅ Implemented |
+| F2 | Historical backfill with 24-hour-ahead targets | ✅ Implemented |
+| F3 | EDA on all metrics with a naive baseline | ✅ Implemented |
+| F4 | Train 3+ model families with a time-based split | ✅ Naive, Ridge, Random Forest, Logistic, LSTM, SARIMAX |
+| F5 | Model Registry with validation-gated promotion | ✅ Implemented |
+| F6 | LangGraph agents: Forecast, Alert, Weather Report, Drift | ✅ Implemented |
+| F7 | Forecast Ledger, Agent Call Log, Drift Log | ✅ Implemented |
+| F8 | GitHub Actions: hourly ingestion, chained agents, daily training | ✅ Implemented |
+| F9 | Streamlit dashboard | 🚧 Planned (`dashboard/` is a placeholder) |
+| F10 | SHAP / LIME explanations | 🚧 Planned |
+
+### Scope
+
+AgentWeather is a **backend forecasting and agent system** for one city at a time. The city is defined by four constants in [`config.py`](config.py): `CITY`, `LAT`, `LON`, `TIMEZONE` (currently Lahore, `Asia/Karachi`). There is no always-on server: every stage is a short-lived Python process started by GitHub Actions, and all state lives in Hopsworks.
+
+---
+
+## 🚨 Problem Statement
+
+Three failures that most small forecasting projects have, and where this one addresses them:
+
+**1. Forecasts nobody can act on.** A raw "AQI 187" means little to most people.
+→ *Addressed by the Alert Agent: rules decide **whether** there is a hazard, the LLM only decides **how to say it**, once per audience.*
+
+**2. Silent model decay.** Models trained once get worse as seasons, sensors and behaviour change, and nobody notices until the damage is done.
+→ *Addressed by the Drift Agent: it compares live features to the training distribution, compares recent forecast error to validation error, and triggers retraining itself.*
+
+**3. Black-box pipelines.** If an LLM writes an alert, you need to know which model, which prompt, how long it took, and whether it failed.
+→ *Addressed by the three logs: **Forecast Ledger**, **Agent Call Log** and **Drift Log**, all stored as Hopsworks feature groups.*
+
+---
+
+## 💡 Solution Overview
+
+AgentWeather is four stages wired together by three GitHub Actions workflows:
+
+```
+Open-Meteo + AQICN → Feature Pipeline → Hopsworks Feature Store
+                                            ↓
+                                      Training Pipeline → Model Registry
+                                            ↓
+        Forecast → Alert → (Report) → Drift   ← one LangGraph graph
+                                            ↓
+                    Forecast Ledger · Alerts · Reports · Drift Log
+```
+
+What makes it feel like a production system rather than a notebook:
+
+- **A strict leakage-safe setup.** Time-based train/val/test split with a **24-hour gap** at each boundary so a target can never overlap the next split, and all scalers fitted on training data only.
+- **Validation-gated promotion.** A freshly trained model replaces the registered one only if it scores better on **today's** validation window (the window moves every day, so old scores are not comparable).
+- **LLM output that can fail safely.** Two Groq models are tried in order, and if both fail a deterministic template is used. The pipeline never breaks because an API did.
+- **Drift detection that was backtested.** The thresholds were calibrated by replaying history (`--backtest`) and by injecting synthetic shifts (`--control`), not guessed.
+- **Retry-wrapped I/O.** Hopsworks login, feature-group inserts and model downloads all retry with backoff, and downloaded model folders are integrity-checked before use.
+
+---
+
+## ✨ Key Features
+
+### 1. Multi-Source Hourly Ingestion
+
+**What it does:** Every hour, fetches the last 3 days of weather and air-quality data plus the latest forecast hour, fuses them into one record per timestamp, imputes gaps, engineers features, and writes everything to Hopsworks.
+
+**How it works internally:**
+- [`ingestion/openmeteo.py`](ingestion/openmeteo.py) pulls five weather variables (temperature, humidity, precipitation, wind speed, wind direction) and four air-quality variables (US AQI, PM10, PM2.5, UV index) from the **Open-Meteo** archive, forecast and air-quality APIs, time-aligned to the configured timezone.
+- [`ingestion/aqicn.py`](ingestion/aqicn.py) fetches the current reading from the nearest **AQICN / WAQI** station and stores it separately as `aqi_aqicn`, for validation and as a fallback. A failed AQICN call is logged and skipped; it never blocks ingestion.
+- Rows after the current local hour are dropped, so the pipeline never ingests a future "observation".
+
+**Benefits:** Two independent AQI sources, one clean hourly table, and an ingestion job light enough to run on a free CI runner (it has its own slim `requirements-ingest.txt` with no PyTorch).
+
+### 2. Imputation and Feature Engineering
+
+**What it does:** Turns raw observations into a model-ready table with 24-hour-ahead targets.
+
+**How it works internally** ([`ingestion/features.py`](ingestion/features.py)):
+
+| Step | What happens |
+|------|--------------|
+| **Reindex** | Sort, de-duplicate on `time`, reindex to a strict hourly grid |
+| **Impute** | Time-based interpolation, **max gap of 6 hours** (longer gaps stay empty and the row is dropped). `n_imputed` records how many values were filled per row |
+| **Time features** | `hour`, `day`, `month`, `dayofweek` |
+| **Wind as a circle** | `wind_dir_sin`, `wind_dir_cos`, so the model never sees a 359° → 0° jump |
+| **Rate of change** | 1-hour and 24-hour differences for AQI, temperature, humidity, wind speed, precipitation |
+| **Rolling means** | 6-hour and 24-hour rolling averages for the same five variables |
+| **Targets** | 7 regression targets shifted **−24 h** (`target_aqi`, `target_temp`, `target_precip`, `target_humidity`, `target_uv`, `target_wind_speed`, `target_wind_dir`) plus `target_rain` (1 if precipitation ≥ 0.1 mm) |
+
+The newest 24 hours have no target yet, so they are kept for forecasting only. The model input is **35 features**.
+
+### 3. Backfill
+
+**What it does:** Runs the same feature code over history to build the training set. [`ingestion/backfill.py`](ingestion/backfill.py) fetches in **90-day chunks**, de-duplicates, builds features, and inserts into both the raw and feature groups. The default end date is *today − 7 days* because the archive API lags real time.
+
+### 4. A Model Zoo, Honestly Compared
+
+**What it does:** Trains five model families on identical splits and compares every one to a naive baseline.
+
+| Family | Models | Deployable? |
+|--------|--------|-------------|
+| Baseline | **Naive** (forecast = value 24 h ago) | ✅ (can win if nothing beats it) |
+| Classical ML | **Ridge**, **Random Forest**, **Logistic Regression** (rain) | ✅ |
+| Deep learning | **LSTM** (24-hour window, one multi-head network) | ✅ |
+| Statistical | **SARIMAX** (1,0,1)(1,0,0,24), one per target | Evaluated and reported, **not deployed** |
+
+See [Models & Results](#-models--results) for the details and the numbers.
+
+### 5. Validation-Gated Model Registry
+
+**What it does:** For each of the 8 targets, the daily training run picks the best *deployable* model on validation, scores the currently registered incumbent **on the same fresh validation set**, and registers the challenger only if it is strictly better. Every decision (`registered`, `kept_incumbent`, `local_only`) is appended to `registry_log` in the Feature Store and `training/results/registry_log.csv`.
+
+### 6. Four LangGraph Agents
+
+One graph, one shared state, four nodes: **Forecast → Alert → (Report) → Drift**. See [The Agents](#-the-agents).
+
+### 7. Drift Detection That Does Not Cry Wolf
+
+PSI-based data drift with **month-matched** reference distributions (so normal seasonal change is not drift), error-ratio-based model drift, a multi-group confirmation rule, and a 24-hour cooldown. See [Drift Agent](#-drift-agent).
+
+### 8. Full Audit Trail
+
+Seven Hopsworks feature groups store forecasts, alerts, reports, every LLM call, drift checks, registry decisions and drift references. See [Data Model](#-data-model-feature-groups).
+
+---
+
+## 🏗️ System Architecture
+
+```mermaid
+flowchart TB
+    subgraph SRC["🌐 Data Sources"]
+        OM["Open-Meteo<br/>weather + air quality"]
+        AQ["AQICN / WAQI<br/>station AQI"]
+    end
+
+    subgraph ING["📥 Ingestion · hourly.yml"]
+        FE["Fuse, impute,<br/>engineer features"]
+    end
+
+    subgraph HW["🗄️ Hopsworks"]
+        FG[("Feature groups<br/>weather_features<br/>weather_raw<br/>aqicn_live")]
+        LOGS[("Log groups<br/>forecast_ledger · alerts<br/>weather_reports · agent_calls<br/>drift_log · registry_log<br/>drift_reference")]
+        MR[("Model Registry<br/>best_aqi ... best_rain")]
+    end
+
+    subgraph TRN["🏋️ Training · train.yml"]
+        T["Naive · Ridge · RF · Logistic<br/>LSTM · SARIMAX"]
+        G{"Challenger beats<br/>incumbent on<br/>today's validation?"}
+    end
+
+    subgraph AGT["🤖 Agent Graph · agents.yml"]
+        F["🔮 Forecast"] --> A["🚨 Alert"]
+        A -->|"report due?"| R["📰 Report"]
+        A --> D["📉 Drift"]
+        R --> D
+    end
+
+    OM --> FE
+    AQ --> FE
+    FE --> FG
+    FG --> T
+    T --> G
+    G -->|"yes"| MR
+    MR --> F
+    FG --> F
+    F --> LOGS
+    A --> LOGS
+    R --> LOGS
+    D --> LOGS
+    D -. "drift confirmed:<br/>workflow_dispatch" .-> T
+```
+
+### Why serverless?
+
+Nothing here needs to run continuously. Ingestion takes minutes, an agent run takes minutes, and training is a daily batch. GitHub Actions provides the scheduler and the compute, and Hopsworks provides storage, the feature store and the model registry. The result is a system with **no server to patch, restart or pay for**, and every run is visible in the Actions tab.
+
+---
+
+## 🔄 One Hour in the Life of the System
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant GH as GitHub Actions
+    participant ING as ingestion.hourly
+    participant HW as Hopsworks
+    participant AG as agents.run (LangGraph)
+    participant LLM as Groq LLM
+    participant TR as train.yml
+
+    GH->>ING: cron at minute 17
+    ING->>ING: fetch 3 days, fuse, impute, features
+    ING->>HW: insert weather_features, weather_raw, aqicn_live
+    GH->>AG: workflow_run (on ingestion success)
+    AG->>HW: read latest 48 feature rows and best_* models
+    AG->>AG: Forecast node: 24 h ahead for 8 targets
+    AG->>HW: write forecast_ledger
+    AG->>AG: Alert node: rules check 6 metrics
+    alt hazard triggered
+        AG->>LLM: prompt (gpt-oss-120b, then gpt-oss-20b)
+        LLM-->>AG: JSON for public / sensitive / workers
+        Note over AG,LLM: both fail, so use deterministic template
+        AG->>HW: write alerts + agent_calls
+    end
+    opt 07:00 local, new alert, or report missing today
+        AG->>LLM: news-style report prompt
+        AG->>HW: write weather_reports
+    end
+    AG->>HW: read drift_reference, forecast_ledger, registry metrics
+    AG->>AG: Drift node: PSI + error ratios
+    opt drift confirmed and not in cooldown
+        AG->>TR: dispatch train.yml via GitHub API
+        AG-->>GH: POST ALERT_WEBHOOK_URL
+    end
+    AG->>HW: write drift_log
+```
 
 ---
 
 ## 🤖 The Agents
 
-All four agents are nodes of **one LangGraph graph** sharing a single state, persisted in the **Forecast Ledger** between runs.
+All four agents are nodes of **one** [LangGraph](https://www.langchain.com/langgraph) `StateGraph` ([`agents/graph.py`](agents/graph.py)). They share a typed `State` (forecast, history, alerts, alert text, report, drift rows, drift action) and persist their outputs to Hopsworks between runs.
 
-| Agent | Runs | What it does |
-|-------|------|--------------|
-| **🔮 Forecast** | Hourly, after ingestion | Loads the latest features and the best model from the Model Registry, produces the 24h-ahead forecast for each metric, saves it to the Feature Store, and hands it to the Alert and Report agents. |
-| **🚨 Alert** | Hourly, after Forecast | Fixed rules check all six metrics for hazards. When one triggers, an LLM writes the alert for the **general public**, **sensitive groups** and **outdoor workers**. |
-| **📰 Weather Report** | Daily, and after a new alert | Writes one news-style report from the forecasts and alerts. |
-| **📉 Drift** | Hourly, after Alert | Runs **data drift** (live vs. training features) and **model drift** (recent forecast error vs. validation error) detection. Alerts the team and starts an extra training run when a threshold is crossed. |
+```mermaid
+flowchart LR
+    S(["START"]) --> F["🔮 forecast"]
+    F --> A["🚨 alert"]
+    A --> RT{"route"}
+    RT -->|"origin hour = 07<br/>or new alert<br/>or no report yet today"| R["📰 report"]
+    RT -->|"otherwise"| D["📉 drift"]
+    R --> D
+    D --> E(["END"])
+```
 
-> The Alert and Weather Report agents can use any LLM (e.g. the free **Groq** API) and ship with **fallbacks** so a failed call never breaks the pipeline.
+| Agent | When it runs | What it does |
+|-------|--------------|--------------|
+| **🔮 Forecast** | Hourly, right after ingestion | Reads the last 48 feature rows, downloads the **latest registered version** of each `best_*` model (with integrity checks and retries), produces the 24-hour-ahead forecast for all 8 targets, clips physically impossible values, and writes the **Forecast Ledger**. |
+| **🚨 Alert** | Hourly, after Forecast | Evaluates fixed hazard rules on the forecast. If any trigger, an LLM writes advice for three audiences. It also decides whether the alert is *new* compared with the previous hour. |
+| **📰 Weather Report** | Daily at 07:00 local, after any **new** alert, or if no report exists yet today | Writes one 100-130 word news-style report from the forecast and active alerts. |
+| **📉 Drift** | Hourly, last in the graph | Runs data drift and model drift checks, logs every check, and on confirmed drift alerts the team and dispatches retraining. A crash inside this node is caught and logged as `drift_action = "error"`; it never takes down the forecast. |
 
-### 🧾 Everything is logged
+### 🚨 Alert Agent
 
-| Log | Contents |
-|-----|----------|
-| **Forecast Ledger** | Every forecast made: time, metric, forecast |
-| **Agent Call Log** | Prompt, response, latency and status of every LLM call (failed calls form the failure log) |
-| **Drift Log** | Each drift event: time, metric, drift type, score, threshold, action taken |
+Hazard detection is **deliberately not done by the LLM**. [`agents/rules.py`](agents/rules.py) holds the thresholds, so alerts are deterministic and auditable. The LLM only writes the wording.
+
+| Metric | Advisory | Warning | Severe |
+|--------|----------|---------|--------|
+| **AQI** | ≥ 101 | ≥ 151 | ≥ 201 |
+| **Temperature (high)** | ≥ 35 °C | ≥ 40 °C | ≥ 45 °C |
+| **Temperature (low)** | ≤ 5 °C | ≤ 0 °C | n/a |
+| **Precipitation** | ≥ 2.5 mm | ≥ 7.6 mm | n/a |
+| **Humidity** | ≥ 95 % or ≤ 15 % | n/a | n/a |
+| **UV index** | ≥ 6 | ≥ 8 | ≥ 11 |
+| **Wind speed** | ≥ 30 km/h | ≥ 40 km/h | ≥ 60 km/h |
+| **Rain probability** | Above the model's tuned rain threshold (advisory, only if no precipitation alert already fired) | n/a | n/a |
+
+**The three-audience output.** The prompt asks for a JSON object with exactly three keys, and the response is rejected unless all three are non-empty strings:
+
+```json
+{
+  "public":    "advice for the general public",
+  "sensitive": "advice for children, the elderly and people with heart or lung conditions",
+  "workers":   "advice for outdoor workers"
+}
+```
+
+The prompt tells the model to use **only the numbers it is given**, so it cannot invent figures.
+
+### 📰 Weather Report Agent
+
+The report prompt is written to stop the usual LLM failure modes: it must stay at 100-130 words, plain text, no headings or bullets, use the weekday exactly as given, and **must not add advice, locations, events, cloud cover or sky conditions** that are not in the data. The prompt also says explicitly that this is a *forecast*, not a measurement.
+
+### 🔁 LLM Fallback Chain
+
+```mermaid
+flowchart LR
+    P["Prompt"] --> M1["Groq<br/>openai/gpt-oss-120b"]
+    M1 -->|"ok"| OK["✅ Use response"]
+    M1 -->|"error / bad JSON"| M2["Groq<br/>openai/gpt-oss-20b"]
+    M2 -->|"ok"| OK
+    M2 -->|"error / bad JSON"| TPL["📋 Deterministic template<br/>(always works)"]
+    TPL --> OK
+```
+
+Each attempt is timed and logged in the **Agent Call Log** (prompt, response, latency in ms, `ok` / `failed`, error text). Failed rows *are* the failure log. The provider that finally answered (a model name or `template`) is stored with every alert and report.
+
+### 📉 Drift Agent
+
+Implemented in [`agents/drift.py`](agents/drift.py). It runs every hour and has two independent detectors.
+
+**Data drift** compares the last **14 days** of live features with the training distribution:
+- Metric: **Population Stability Index (PSI)** over 5 quantile bins fixed on the training split.
+- The reference is stored **per calendar month**, and the live window is compared against the months it actually falls in. Normal seasonal change therefore does not count as drift.
+- 8 features are monitored, split into three groups: **air** (AQI, PM10, PM2.5), **thermal** (temperature, humidity, UV) and **wind** (speed, direction). Precipitation is excluded because most hours are dry, so its quantile bins collapse and PSI cannot move; rain is covered by model drift instead.
+
+**Model drift** compares recent forecast error with the error recorded when the model was registered:
+- Recent error comes from the Forecast Ledger scored against actuals over the last **7 days** (needs at least **48 scored forecasts**).
+- Reference error is the `val_rmse` (or `val_brier` for rain) stored with the current registered model.
+- Fires when `recent / validation` crosses **1.5×** (default), **2.0×** (precipitation) or **3.0×** (rain Brier). Wind direction uses angular RMSE.
+
+**Confirmation and action:**
+
+```mermaid
+flowchart TD
+    C["Hourly checks:<br/>PSI per feature + error ratio per metric"] --> M{"Any model metric<br/>over threshold?"}
+    M -->|"yes"| CONF["Drift confirmed"]
+    M -->|"no"| P{"PSI over 0.75 in all<br/>3 feature groups?"}
+    P -->|"yes"| CONF
+    P -->|"no"| W["Mark over-threshold PSI rows as 'watch'<br/>no action"]
+    CONF --> CD{"Already triggered<br/>in the last 24 h?"}
+    CD -->|"yes"| COOL["action = cooldown"]
+    CD -->|"no"| DISP["Dispatch train.yml<br/>+ webhook notification"]
+    DISP --> OUT{"Result"}
+    OUT -->|"token + success"| RT["retrain_triggered"]
+    OUT -->|"API error"| DF["dispatch_failed"]
+    OUT -->|"no GH_TOKEN"| AO["alert_only"]
+```
+
+AQI, PM10 and PM2.5 move together, so they count as **one** group, and a single noisy feature never starts a retrain. Every check, triggered or not, is written to the Drift Log with its score, threshold and action.
+
+**Don't trust, verify.** The agent ships two calibration tools:
+
+```bash
+python -m agents.drift --backtest   # false-alarm rate on historical windows, plus a 2025-vs-2024 null test
+python -m agents.drift --control    # inject +1.0 / +1.5 / +2.0 std shifts and check the rule actually fires
+```
 
 ---
 
-## 🔧 Pipelines
+## 🧠 Models & Results
 
-### 1. Feature pipeline (hourly)
-1. Fetch weather and pollutant data for the chosen city
-2. Fuse and time-align sources into one record per timestamp
-3. Impute missing values with a documented strategy
-4. Compute features: time-based (hour, day, month) and derived (rate-of-change, rolling averages)
-5. Store features and raw observations in the **Hopsworks** Feature Store
+### Data and split
 
-### 2. Backfill
-The same script runs over past dates to build training data. Targets are created by shifting observations **24 hours ahead**; the newest 24 hours have no target yet and are used for forecasting only.
+| | |
+|---|---|
+| **Rows** | 25,194 hourly records (2024-01-02 → 2026-11-16 at EDA time), 46 columns, **no gaps and no duplicates** |
+| **Inputs** | 35 features |
+| **Targets** | 8: AQI, temperature, precipitation, humidity, UV, wind speed, wind direction, rain (yes/no) |
+| **Split** | Chronological: **70 % train / 10 % validation / 20 % test**, with a **24 h gap** at each boundary |
+| **Selection rule** | Best **validation** RMSE (Brier score for rain) among deployable models. Test is reported, never used to choose |
+| **Wind direction** | Modelled as `(sin, cos)` and converted back to degrees; scored with **angular** RMSE/MAE |
+| **Rain** | Probability model; decision threshold tuned on validation F1 over a 0.05-0.55 grid |
 
-### 3. Training pipeline (daily, and on drift)
-1. Fetch features and targets from the Feature Store
-2. Train and evaluate **at least 3 models from different families** with a **time-based split**:
-   - 📈 Statistical (e.g. SARIMAX, Prophet)
-   - 🌲 Classical ML (e.g. Ridge, Random Forest)
-   - 🧠 Deep learning (e.g. LSTM)
-3. Compare against the naive baseline and report scores per metric
-4. Push to the Model Registry. **A new model replaces the current one only if it scores better on validation.**
+### The deep model
+
+One [`LSTM`](training/lstm.py) serves several targets: a **24-hour window** of all 35 features feeds a 64-unit LSTM with dropout 0.2 and a single linear head producing 6 regression outputs, 2 outputs for wind direction (sin, cos), and 1 rain logit. Loss is MSE plus binary cross-entropy. Adam (lr 1e-3), batch 256, up to 40 epochs, early stopping with patience 6. Features and targets are standardised using training statistics only.
+
+### Test results (RMSE, lower is better)
+
+Deployed model in **bold**. Naive = "the value 24 hours ago".
+
+| Target | Naive | Ridge | Random Forest | LSTM | SARIMAX |
+|--------|------:|------:|--------------:|-----:|--------:|
+| **AQI** | 31.03 | **25.28** | 24.72 | 24.52 | 30.07 |
+| **Temperature (°C)** | 2.21 | **2.14** | 2.09 | 2.45 | 2.20 |
+| **Precipitation (mm)** | 0.92 | 0.68 | 0.73 | **0.68** | 0.71 |
+| **Humidity (%)** | 9.66 | **9.16** | 9.05 | 9.24 | 9.50 |
+| **UV index** | 0.58 | 0.58 | **0.59** | 0.80 | 0.58 |
+| **Wind speed (km/h)** | 4.02 | **3.20** | 3.33 | 3.19 | 3.32 |
+| **Wind direction (°)** | 77.34 | 72.73 | 75.15 | **73.48** | 80.04 |
+
+### What the pipeline actually deploys
+
+| Target | Deployed model | Val RMSE | Test RMSE | Naive test RMSE | Gain vs naive |
+|--------|----------------|---------:|----------:|----------------:|--------------:|
+| AQI | Ridge | 23.89 | 25.27 | 31.03 | **+18.6 %** |
+| Temperature | Ridge | 2.19 | 2.14 | 2.21 | +3.2 % |
+| Precipitation | LSTM | 0.44 | 0.68 | 0.92 | **+26.5 %** |
+| Humidity | Ridge | 12.11 | 9.16 | 9.66 | +5.2 % |
+| UV index | Random Forest | 0.52 | 0.59 | 0.58 | −1.1 % |
+| Wind speed | Ridge | 3.36 | 3.20 | 4.02 | **+20.5 %** |
+| Wind direction | LSTM | 79.81 | 73.48 | 77.34 | +5.0 % |
+
+**Rain (probability model, LSTM):** validation Brier **0.041**, test Brier **0.091**, test ROC-AUC **0.77**, and at the tuned 0.05 threshold a test recall of **0.70** (precision 0.25, F1 0.37). The model is deliberately tuned to *catch* rain rather than to be precise about it, which suits an advisory use case.
+
+### Reading these numbers honestly
+
+- **The big wins are where persistence is weak:** AQI, wind speed and precipitation, where the value 24 hours ago is a poor guide to tomorrow.
+- **Temperature, humidity and UV are strongly daily-cyclic**, so "same hour yesterday" is already hard to beat. The models help a little for temperature and humidity.
+- **UV does not beat the naive baseline on the test split** (−1.1 %). That is reported as is. A strong daily cycle makes persistence near-optimal, and the selection rule simply chose the best model *on validation*.
+- **Validation picks, test judges.** For example, Random Forest has the lowest *test* error for temperature, but Ridge was chosen because it won on validation. That is the intended behaviour: it keeps test scores an honest estimate.
+- **SARIMAX is reported but not deployed** (the code excludes it from the deployable set). It is a per-target statistical baseline, and it did not win validation on any target in the current results.
+- The full per-model numbers are in [`training/results/`](training/results/) (`leaderboard.csv`, `classical_regression.csv`, `lstm_regression.csv`, `statistical_regression.csv`, `*_rain.csv`).
+
+### Exploratory data analysis
+
+The EDA notebook ([`notebooks/01_eda.ipynb`](notebooks/01_eda.ipynb)) covers missingness, distributions, seasonality, AQI deep-dive, rain, wind, correlations, outliers and the naive baseline.
+
+<table>
+<tr>
+<td width="50%"><img src="notebooks/figures/aqi_bands_by_month.png" alt="AQI category share by month"/><br/><sub><b>AQI category share by month.</b> Winter months are dominated by "Very unhealthy" and "Hazardous" hours.</sub></td>
+<td width="50%"><img src="notebooks/figures/wind_rose.png" alt="Wind rose"/><br/><sub><b>Wind rose.</b> Direction and speed distribution for Lahore.</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="notebooks/figures/hourly_profile.png" alt="Hourly profile"/><br/><sub><b>Hourly profile.</b> The daily cycle that makes persistence hard to beat for UV and temperature.</sub></td>
+<td width="50%"><img src="notebooks/figures/correlation.png" alt="Correlation matrix"/><br/><sub><b>Correlations</b> across weather and pollution variables.</sub></td>
+</tr>
+</table>
 
 ---
 
-## ⚙️ CI/CD (GitHub Actions)
+## 🗄️ Data Model (Feature Groups)
 
-| Job | Schedule |
-|-----|----------|
-| 📥 Feature / ingestion script | Every hour |
-| 🏋️ Training script | Every day, and on drift |
+Everything lives in Hopsworks feature groups with `time` as the event time and an `ingested_at` timestamp as the Hudi precombine key, so re-runs update rows instead of duplicating them.
 
----
+| Feature group | Version | Key | Contents |
+|---------------|:-------:|-----|----------|
+| `weather_features` | 3 | `time` | Hourly fused features plus 24 h-ahead targets |
+| `weather_raw` | 3 | `time` | Raw hourly observations |
+| `aqicn_live` | 1 | `time` | Hourly AQICN station reading, for validation and fallback |
+| `forecast_ledger` | 1 | `time`, `metric` | **Every forecast:** origin time, target time, metric, value, model, model version |
+| `agent_calls` | 1 | `call_id` | **Every LLM call:** prompt, response, latency, status, error |
+| `drift_log` | 1 | `time`, `metric`, `drift_type` | **Every drift check:** score, threshold, action taken |
+| `alerts` | 1 | `time`, `metric` | Triggered hazards with text for public, sensitive groups and workers |
+| `weather_reports` | 1 | `time` | News-style reports and which provider wrote them |
+| `registry_log` | 1 | `time`, `target` | Candidate vs incumbent scores and the promotion decision |
+| `drift_reference` | 1 | `feature`, `month` | Training-set bin edges and proportions per calendar month |
 
-## 📊 Dashboard
+To see what is currently stored:
 
-Deployed on a free host and presented as a weather report:
-
-- 🌡️ **24h forecasts** for all six metrics
-- 📰 **News-style weather report**
-- 🤖 **Agent Activity panel** with alerts
-- 🔍 **EDA** and **SHAP / LIME** explanations
-- 📉 **Drift events and metrics**, plus failed agent calls
-
----
-
-## 🧰 Tech Stack
-
-| Layer | Tools |
-|-------|-------|
-| Language | Python |
-| Data sources | OpenWeather, AQICN *(or any available source)* |
-| Feature Store & Model Registry | Hopsworks (free tier) |
-| Modelling | SARIMAX / Prophet, scikit-learn, LSTM |
-| Explainability | SHAP / LIME |
-| Agents | LangGraph + LLM (e.g. Groq) |
-| Automation | GitHub Actions |
-| Dashboard | Streamlit Community Cloud / HuggingFace Spaces / Render |
+```bash
+python check_logs.py        # row counts and latest timestamp for every log group
+python check_data.py        # feature/raw ranges, duplicate timestamps, rows without targets
+python check_hopsworks.py   # verify credentials and project connection
+```
 
 ---
 
-## 📁 Project Structure
+## ⚙️ Pipelines & CI/CD
 
-> Adjust to match your actual layout.
+Three GitHub Actions workflows run the whole system:
+
+| Workflow | Trigger | What it does |
+|----------|---------|--------------|
+| [`hourly.yml`](.github/workflows/hourly.yml) | Cron `17 * * * *` (every hour at :17), manual | Installs the slim ingest requirements and runs `python -m ingestion.hourly` |
+| [`agents.yml`](.github/workflows/agents.yml) | **Chained:** runs when `hourly-ingestion` completes successfully, or manually | Installs CPU PyTorch and requirements, runs `python -m agents.run` |
+| [`train.yml`](.github/workflows/train.yml) | Cron `43 21 * * *` (daily, 02:43 Pakistan time), manual, **or dispatched by the Drift Agent** | Runs `python -m training.train --refresh` |
+
+```mermaid
+flowchart LR
+    CRON1["⏰ :17 every hour"] --> H["hourly-ingestion"]
+    H -->|"workflow_run<br/>on success"| AG["agents"]
+    CRON2["⏰ daily 21:43 UTC"] --> TR["train"]
+    AG -. "drift confirmed:<br/>workflow_dispatch" .-> TR
+    TR -->|"promote if better"| MR[("Model Registry")]
+    MR --> AG
+```
+
+Details worth knowing:
+
+- **Chaining, not clock-guessing.** The agent run starts *after* ingestion succeeds instead of being scheduled a few minutes later and hoping.
+- **No overlapping runs.** Each workflow has a `concurrency` group with `cancel-in-progress: false`, so a slow run finishes before the next one starts.
+- **Timeouts** protect your free minutes: 20 min for ingestion, 30 for agents, 90 for training.
+- **Retraining is closed-loop.** The Drift Agent calls the GitHub API (`POST /actions/workflows/train.yml/dispatches`) with the workflow's `GITHUB_TOKEN`, which is why `agents.yml` has `actions: write` permission. At most once per 24 hours.
+
+---
+
+## 📁 Folder Structure
 
 ```
 AgentWeather/
+│
 ├── .github/workflows/
-│   ├── feature_pipeline.yml      # hourly ingestion
-│   └── training_pipeline.yml     # daily + drift-triggered training
-├── src/
-│   ├── ingestion/                # API clients, fusion, imputation
-│   ├── features/                 # feature engineering
-│   ├── training/                 # models, evaluation, registry push
-│   ├── agents/                   # forecast, alert, report, drift (LangGraph)
-│   └── logging/                  # forecast ledger, agent call log, drift log
-├── notebooks/                    # EDA + explainability
-├── dashboard/                    # Streamlit app
-├── scripts/
-│   └── backfill.py
-├── requirements.txt
-├── .env.example
+│   ├── hourly.yml                 # hourly ingestion (cron :17)
+│   ├── agents.yml                 # agent graph, chained after ingestion
+│   └── train.yml                  # daily training + drift-dispatched retraining
+│
+├── ingestion/                     # 📥 Stage 1: data + features
+│   ├── openmeteo.py               #   Open-Meteo weather + air-quality clients
+│   ├── aqicn.py                   #   AQICN / WAQI station client
+│   ├── features.py                #   imputation, features, 24 h targets
+│   ├── hourly.py                  #   hourly pipeline entry point
+│   ├── backfill.py                #   historical backfill (90-day chunks)
+│   └── store.py                   #   Hopsworks login, feature groups, insert retry
+│
+├── training/                      # 🏋️ Stage 2: models + registry
+│   ├── data.py                    #   load, time-based split, wind direction helpers
+│   ├── compare.py                 #   naive vs Ridge vs Random Forest / Logistic
+│   ├── lstm.py                    #   multi-head LSTM
+│   ├── statistical.py             #   SARIMAX (24 h season, Kalman-filtered forecasts)
+│   ├── train.py                   #   orchestration + validation-gated registry push
+│   ├── predict.py                 #   save/load/run any model folder; used by Forecast Agent
+│   ├── reference.py               #   drift reference distributions (per calendar month)
+│   ├── metrics.py                 #   RMSE/MAE/R², angular wind metrics, rain metrics
+│   ├── leaderboard.py             #   merge all results, pick best per target
+│   └── results/                   #   per-model score CSVs, leaderboard, registry log
+│
+├── agents/                        # 🤖 Stage 3: LangGraph layer
+│   ├── graph.py                   #   the graph, prompts, templates, routing
+│   ├── rules.py                   #   hazard thresholds
+│   ├── drift.py                   #   data + model drift, actions, backtest/control
+│   ├── llm.py                     #   Groq client + model fallback chain
+│   ├── logs.py                    #   ledger / alerts / reports / drift / call log writers
+│   └── run.py                     #   entry point used by CI
+│
+├── notebooks/
+│   ├── 01_eda.ipynb               #   exploratory analysis
+│   └── figures/                   #   exported plots + naive baseline scores
+│
+├── dashboard/                     # 🖼️ Stage 4 placeholder (planned)
+├── config.py                      #   city, coordinates, timezone, env keys, LLM models
+├── find_station.py                #   find the nearest AQICN station
+├── check_data.py / check_logs.py / check_hopsworks.py   # diagnostics
+├── requirements.txt               #   full stack (training + agents)
+├── requirements-ingest.txt        #   slim stack for hourly ingestion
 └── README.md
 ```
 
 ---
 
-## 🚀 Getting Started
+## 🧭 Codebase Tour
+
+*How to read this repo, in order:*
+
+**Stop 1: [`config.py`](config.py) (2 min).** City, coordinates, timezone, environment keys and the ordered LLM model list. Everything else imports from here.
+
+**Stop 2: [`ingestion/features.py`](ingestion/features.py) (10 min).** The heart of the data side. Read `impute()` then `build_features()`. This is where `TARGET_SRC` defines the 8 targets and where the 24-hour shift happens.
+
+**Stop 3: [`ingestion/hourly.py`](ingestion/hourly.py) and [`store.py`](ingestion/store.py) (10 min).** How one hour of data becomes rows in three feature groups, and how the retry helpers keep a flaky connection from failing a run.
+
+**Stop 4: [`training/data.py`](training/data.py) then [`train.py`](training/train.py) (20 min).** The split with its 24-hour gaps, then `pick_winners()` → `build()` → `score()` → registry decision. `score()` is where the rain threshold is tuned.
+
+**Stop 5: [`training/predict.py`](training/predict.py) (10 min).** The model folder contract: `manifest.json` plus `model.joblib` or `lstm.pt` + `lstm_meta.json`. One `predict()` handles every model kind, and `forecast()` refuses to run if the feature rows have time gaps.
+
+**Stop 6: [`agents/graph.py`](agents/graph.py) (20 min).** The graph, the prompts, the templates and the routing function. Then [`rules.py`](agents/rules.py) for thresholds and [`llm.py`](agents/llm.py) for the fallback chain.
+
+**Stop 7: [`agents/drift.py`](agents/drift.py) (20 min).** Its docstring explains the full policy. Read `apply_actions()` for the confirmation, cooldown and dispatch logic.
+
+---
+
+## 📦 Installation
 
 ### Prerequisites
-- Python 3.10+
-- A [Hopsworks](https://www.hopsworks.ai/) account (free tier)
-- API keys for your weather / AQI sources
-- An LLM API key (e.g. [Groq](https://groq.com/))
 
-### Installation
+- **Python 3.12** (what CI uses)
+- A free [Hopsworks](https://www.hopsworks.ai/) account and API key
+- An [AQICN / WAQI](https://aqicn.org/data-platform/token/) token
+- A [Groq](https://console.groq.com/) API key (free tier is enough)
+- Optional: a GPU is **not** needed; CI uses CPU-only PyTorch
+
+### Setup
 
 ```bash
-git clone https://github.com/<your-username>/AgentWeather.git
+git clone https://github.com/MianDaniyalHassan/AgentWeather.git
 cd AgentWeather
-python -m venv venv
-source venv/bin/activate        # Windows: venv\Scripts\activate
+python -m venv .venv
+source .venv/bin/activate              # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-### Configuration
-
-Copy `.env.example` to `.env` and fill in your keys:
-
-```env
-OPENWEATHER_API_KEY=your_key
-AQICN_API_KEY=your_key
-HOPSWORKS_API_KEY=your_key
-GROQ_API_KEY=your_key
-CITY=your_city
-```
-
-For GitHub Actions, add the same values under **Settings → Secrets and variables → Actions**.
-
-### Run it
+For ingestion only (no PyTorch, no LangGraph):
 
 ```bash
-# 1. Backfill historical data
-python scripts/backfill.py --start 2025-01-01 --end 2026-01-01
-
-# 2. Run the hourly feature pipeline once
-python -m src.ingestion.run
-
-# 3. Train and register models
-python -m src.training.run
-
-# 4. Run the agent graph
-python -m src.agents.run
-
-# 5. Launch the dashboard
-streamlit run dashboard/app.py
+pip install -r requirements-ingest.txt
 ```
 
 ---
 
-## 📈 Results
+## ⚙️ Configuration
 
-> Fill in after training.
+### Environment variables
 
-| Metric | Naive baseline (RMSE) | Best model | RMSE | MAE | R² |
-|--------|-----------------------|------------|------|-----|-----|
-| AQI | – | – | – | – | – |
-| Temperature | – | – | – | – | – |
-| Precipitation | – | – | – | – | – |
-| Humidity | – | – | – | – | – |
-| UV Index | – | – | – | – | – |
-| Wind | – | – | – | – | – |
+| Variable | Required | Used by | Purpose |
+|----------|:--------:|---------|---------|
+| `HOPSWORKS_API_KEY` | ✅ | everything | Feature Store and Model Registry access |
+| `HOPSWORKS_PROJECT` | ✅ | everything | Hopsworks project name |
+| `AQICN_TOKEN` | ✅ | ingestion | WAQI API token |
+| `AQICN_STATION` | optional | ingestion | Station uid; if unset, the nearest station to `LAT`/`LON` is used |
+| `GROQ_API_KEY` | ✅ | agents | LLM for alerts and reports (templates are used if it fails) |
+| `ALERT_WEBHOOK_URL` | optional | drift agent | Slack / Discord-style webhook for drift notifications |
+| `GH_TOKEN` | optional | drift agent | Lets the Drift Agent dispatch `train.yml`. Without it, drift is `alert_only` |
+| `GITHUB_REPOSITORY` | optional | drift agent | Defaults to `MianDaniyalHassan/AgentWeather`. Set this on forks |
+
+### GitHub Actions secrets
+
+For a fork, add these under **Settings → Secrets and variables → Actions**:
+
+`HOPSWORKS_API_KEY` · `HOPSWORKS_PROJECT` · `AQICN_TOKEN` · `GROQ_API_KEY` · `ALERT_WEBHOOK_URL` *(optional)*
+
+`GITHUB_TOKEN` is provided automatically. Then enable the three workflows in the **Actions** tab and run **hourly-ingestion** once manually to start the chain.
+
+### Tunable constants
+
+| Constant | File | Default | What it controls |
+|----------|------|---------|------------------|
+| `CITY`, `LAT`, `LON`, `TIMEZONE` | `config.py` | Lahore | Which city is forecast |
+| `LLM_MODELS` | `config.py` | `gpt-oss-120b`, `gpt-oss-20b` | LLM fallback order |
+| `MAX_GAP_HOURS` | `ingestion/features.py` | `6` | Longest gap that gets interpolated |
+| `RAIN_THRESHOLD_MM` | `ingestion/features.py` | `0.1` | What counts as "rain" |
+| `TEST_FRAC` / `VAL_FRAC` / `GAP` | `training/data.py` | `0.2` / `0.1` / `24` | Split sizes and boundary gap |
+| `SEQ`, `HIDDEN`, `PATIENCE` | `training/lstm.py` | `24`, `64`, `6` | LSTM window, size, early stopping |
+| `PSI_THRESHOLD`, `PSI_MIN_GROUPS` | `agents/drift.py` | `0.75`, `3` | Data drift trigger |
+| `RATIO` | `agents/drift.py` | `1.5` / `2.0` / `3.0` | Model drift multipliers (default / precip / rain) |
+| `COOLDOWN_H` | `agents/drift.py` | `24` | Minimum hours between retrain triggers |
+| `REPORT_HOUR` | `agents/graph.py` | `7` | Local hour of the daily report |
+
+---
+
+## 🛠️ Technologies
+
+| Technology | Why it was chosen | Tradeoffs |
+|------------|-------------------|-----------|
+| **Open-Meteo** | Free, keyless, with archive, forecast **and** air-quality endpoints at hourly resolution. One source gives a clean 2-year backfill | Modelled air quality rather than a sensor, hence the AQICN cross-check |
+| **AQICN / WAQI** | Real station readings for validation and fallback | Needs a token; station coverage varies by city |
+| **Hopsworks** | Feature store + model registry + Hudi time-travel in one free tier | Login and ingestion can be slow or flaky, hence the retry helpers |
+| **LangGraph** | Explicit graph, typed shared state and conditional routing, which fits the "forecast → alert → maybe report → drift" flow | More structure than a plain function chain would need |
+| **Groq** | Fast, free-tier LLM inference for short structured outputs | Rate limits and occasional failures, hence the three-level fallback |
+| **scikit-learn** | Ridge, Random Forest and Logistic are strong, fast baselines on tabular features | Cannot model sequences natively |
+| **PyTorch** | The multi-head LSTM sharing one network across targets | Heavy install; CI uses the CPU wheel |
+| **statsmodels** | SARIMAX with a 24 h season as the statistical family | Slow to refit, so parameters are fitted once on the last 60 days of training data and then Kalman-filtered |
+| **GitHub Actions** | Scheduler and compute in one place, free for public repos | Cron can drift by a few minutes, hence the chained workflow design |
+
+---
+
+## 🧩 Engineering Decisions
+
+**1. Rules decide, LLMs phrase.** Hazard detection lives in plain Python thresholds, never in a prompt. The LLM receives *already triggered* hazards and is told to use only the numbers provided. That keeps alerts reproducible and makes hallucinated figures impossible by construction.
+
+**2. Every LLM call can fail, and nothing breaks.** Two models, strict JSON validation, then a deterministic template. The call log records each attempt, so a bad day for the API shows up in the data instead of in an outage.
+
+**3. Compare against yesterday, not just against another model.** A forecaster that cannot beat "same as 24 hours ago" is worthless. The naive baseline is part of every model comparison, and it can win a slot in the registry if nothing beats it.
+
+**4. Promotion is judged on today's validation window.** Because the split moves forward every day, a model's old validation score is not comparable to a new one. The pipeline therefore re-scores the incumbent on the *current* validation set before deciding.
+
+**5. Seasonality is not drift.** The reference distribution is stored per calendar month. Without it, every autumn would look like a catastrophe compared with a training set dominated by other seasons.
+
+**6. Require agreement before retraining.** Data drift only confirms when **all three** feature groups cross the PSI threshold, because AQI/PM10/PM2.5 are highly correlated and would otherwise count three times. A 24-hour cooldown stops repeated triggers.
+
+**7. Wind direction gets circular treatment.** It is fed to models as `(sin, cos)`, predicted as `(sin, cos)` and converted back to degrees, and scored with angular error, so 359° vs 1° counts as 2° off, not 358°.
+
+**8. Split the dependencies.** Ingestion runs 24 times a day, so it installs only `pandas`, `requests`, `hopsworks`, `pyarrow` and friends. Torch and LangGraph are installed only where they are needed.
+
+---
+
+## ⚠️ Known Limitations
+
+Being upfront about where this stands:
+
+- **The dashboard is not built yet.** `dashboard/` is a placeholder, and `shap` is in the requirements for the planned explainability work, but no SHAP/LIME code exists yet.
+- **UV forecasts do not beat the naive baseline** on the test split (see [results](#-models--results)).
+- **Wind direction is hard.** Errors of 70°+ are only a small improvement over persistence; a circular quantity this noisy at 24 h is intrinsically difficult.
+- **Rain is an imbalanced problem.** Most hours are dry, so precision is low (0.25) even though recall is good (0.70).
+- **One city per deployment.** The coordinates are configurable, but the LLM prompts and report text currently say "Lahore, Pakistan" explicitly (`agents/graph.py`), so a relocated fork should update those strings.
+- **`OPENWEATHER_API_KEY` is read in `config.py` but not used.** The pipeline relies on Open-Meteo and AQICN.
+- **Model drift needs history.** It waits for at least 48 scored forecasts in the 7-day window before it can judge a metric.
+
+---
+
+## ❓ FAQ
+
+<details>
+<summary><b>Why Open-Meteo instead of OpenWeather?</b></summary>
+<br/>
+Open-Meteo provides keyless hourly archive, forecast and air-quality endpoints from the same API family, which made a clean multi-year backfill possible. AQICN is added as an independent station-based AQI source.
+</details>
+
+<details>
+<summary><b>Why does Ridge win so often over the LSTM?</b></summary>
+<br/>
+The features already contain 1-hour and 24-hour differences and 6-hour and 24-hour rolling means, which hand a linear model most of the temporal information. With ~2 years of hourly data, a regularised linear model is hard to beat for several targets, and the selection rule is purely validation-based, so whichever model wins gets deployed.
+</details>
+
+<details>
+<summary><b>Why isn't SARIMAX deployed?</b></summary>
+<br/>
+It is trained and reported as the statistical family, but it is excluded from deployment (see <code>DEPLOYABLE</code> in <code>training/train.py</code>). It is one univariate model per target and does not use the engineered features, and in the current results it did not win validation on any target.
+</details>
+
+<details>
+<summary><b>What happens if Groq is down?</b></summary>
+<br/>
+The graph tries <code>openai/gpt-oss-120b</code>, then <code>openai/gpt-oss-20b</code>, then a deterministic template. Alerts and reports are still produced and stored, with <code>provider = template</code>, and the failed attempts are in the Agent Call Log.
+</details>
+
+<details>
+<summary><b>Can I use it for another city?</b></summary>
+<br/>
+Yes, mostly: change <code>CITY</code>, <code>LAT</code>, <code>LON</code>, <code>TIMEZONE</code> in <code>config.py</code>, set a nearby <code>AQICN_STATION</code>, re-run the backfill and training, and update the hard-coded "Lahore, Pakistan" strings in the prompts and templates in <code>agents/graph.py</code>. The alert thresholds in <code>agents/rules.py</code> may also need adjusting for your climate.
+</details>
+
+<details>
+<summary><b>What if I have no <code>GH_TOKEN</code> or webhook?</b></summary>
+<br/>
+Drift is still detected and logged. Without <code>GH_TOKEN</code> the action is <code>alert_only</code> (no automatic retrain); without <code>ALERT_WEBHOOK_URL</code> the alert is just printed in the run log.
+</details>
+
+<details>
+<summary><b>How do I check the drift thresholds are sensible?</b></summary>
+<br/>
+Run <code>python -m agents.drift --backtest</code> to see how often the rule would have fired on past windows, and <code>python -m agents.drift --control</code> to inject artificial shifts and confirm it fires when it should.
+</details>
+
+---
+
+## 🔧 Troubleshooting
+
+| Symptom | Likely cause | Fix |
+|---------|--------------|-----|
+| `hopsworks login failed ... retry` | Transient Hopsworks or network issue | Wait; the client retries 5 times with doubling backoff |
+| `aqicn failed` in ingestion logs | Bad token, no station data, or API hiccup | Harmless (ingestion continues). Check `AQICN_TOKEN`; run `find_station.py` to pick a better station |
+| `data drift skipped (run python -m training.reference first?)` | `drift_reference` group is empty | Run a full `python -m training.train --refresh` (it writes the reference) |
+| `model drift waiting for 48 scored forecasts` | Not enough forecast history yet | Normal on a fresh deployment; wait for the ledger to fill |
+| `non-hourly gaps in feature rows` | Missing hours in the last 48 feature rows | Run the hourly workflow again, or backfill the gap |
+| Drift action is `alert_only` | No `GH_TOKEN` available | Run via the Actions workflow (which passes `GITHUB_TOKEN`) or set `GH_TOKEN` |
+| Drift action is `dispatch_failed` | Token lacks `actions: write`, or wrong repo/branch | Check the workflow permissions and `GITHUB_REPOSITORY` |
+| Report says `template` provider | Both Groq models failed | Check `GROQ_API_KEY` and the Agent Call Log for the error text |
+| Training says `local_only` in the registry log | Ran with `--no-registry` | Run without that flag to register models |
 
 ---
 
 ## 🗺️ Roadmap
 
-- [ ] Hourly feature pipeline + Hopsworks integration
-- [ ] Historical backfill
-- [ ] EDA on all six metrics
-- [ ] Train 3+ model families with time-based split
-- [ ] Model Registry with validation-gated promotion
-- [ ] LangGraph agent graph (Forecast, Alert, Report, Drift)
-- [ ] Forecast Ledger, Agent Call Log, Drift Log
-- [ ] SHAP / LIME explanations
-- [ ] GitHub Actions automation
-- [ ] Deployed dashboard
-- [ ] Final report
+**Phase 1: Serving layer**
+- [ ] Streamlit dashboard: 24 h forecasts for all metrics, the news-style report, an Agent Activity panel with alerts
+- [ ] Surface drift events, registry decisions and failed LLM calls in the UI
+- [ ] Deploy on Streamlit Community Cloud or HuggingFace Spaces
+
+**Phase 2: Explainability**
+- [ ] SHAP explanations for the Ridge and Random Forest models
+- [ ] LIME or attribution view for the LSTM
+
+**Phase 3: Better forecasts**
+- [ ] Multi-horizon output (e.g. +6 h, +12 h, +24 h) instead of one 24 h point
+- [ ] Prediction intervals alongside point forecasts
+- [ ] Revisit UV and wind direction, where learned models barely beat (or lose to) persistence
+- [ ] Feed forecast-model weather (e.g. Open-Meteo forecast fields) as inputs
+
+**Phase 4: Platform**
+- [ ] Parameterise the city and prompts fully (no hard-coded "Lahore")
+- [ ] `.env.example` and a one-command bootstrap script
+- [ ] Unit tests and a CI check on pull requests
 
 ---
 
-## 🙌 Acknowledgements
+## 🤝 Contributing
 
-Built as part of the **10Pearls SHINE Internship, Cohort 10 (2026)**.
+1. Fork, then branch (`feat/your-feature`).
+2. Read the [Codebase Tour](#-codebase-tour). It takes about 90 minutes to full context.
+3. Keep detection rules in `agents/rules.py` and keep LLM calls going through `agents/llm.py`, so they stay logged and fall back safely.
+4. If you change features, remember the hourly job, the backfill and the training pipeline all share `ingestion/features.py`.
+5. **Never commit** API keys or your `.env`.
+6. Open a PR describing what changed in the pipeline and why.
+
+---
+
+## 📄 License
+
+MIT License. Free to use, modify and distribute with attribution. See [`LICENSE`](LICENSE).
+
+---
 
 ## 👤 Author
 
 **Mian Daniyal Hassan**
 
+[github.com/MianDaniyalHassan](https://github.com/MianDaniyalHassan)
+
+Built as part of the **10Pearls SHINE Internship, Cohort 10 (2026)**. The original project brief is included in the repository.
 
 ---
 
 <div align="center">
 
-⭐ If you found this useful, consider starring the repo!
+*Because "AQI 187" should come with advice, and a forecaster should tell you when it stops being right.*
+
+**🌦️ AgentWeather: forecasts that explain themselves and watch their own back.**
+
+⭐ If this was useful, consider starring the repo!
 
 </div>
