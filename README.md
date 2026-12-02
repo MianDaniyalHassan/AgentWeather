@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🌦️ AgentWeather
+# AgentWeather
 
 **An agentic forecasting system that predicts weather and air quality 24 hours ahead, writes hazard alerts for different audiences, composes a news-style weather report, and watches itself for drift, retraining its own models when the data or the error changes. It runs entirely on GitHub Actions and Hopsworks.**
 
