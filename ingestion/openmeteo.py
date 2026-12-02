@@ -1,3 +1,5 @@
+import time
+
 import pandas as pd
 import requests
 from config import LAT, LON, TIMEZONE
@@ -15,6 +17,25 @@ WEATHER_VARS = [
 ]
 AQ_VARS = ["us_aqi", "pm10", "pm2_5", "uv_index"]
 
+RETRY_STATUS = {429, 500, 502, 503, 504}
+
+
+def _get(url, params, tries=4):
+    for i in range(1, tries + 1):
+        try:
+            r = requests.get(url, params=params, timeout=30)
+            if r.status_code not in RETRY_STATUS:
+                r.raise_for_status()
+                return r
+            err = f"HTTP {r.status_code}"
+        except (requests.ConnectionError, requests.Timeout) as e:
+            err = type(e).__name__
+        if i == tries:
+            raise RuntimeError(f"open-meteo failed after {tries} tries: {err}")
+        wait = 10 * 2 ** (i - 1)
+        print(f"open-meteo {err}, retry {i}/{tries - 1} in {wait}s")
+        time.sleep(wait)
+
 
 def _fetch(url, hourly_vars, extra):
     params = {
@@ -24,8 +45,7 @@ def _fetch(url, hourly_vars, extra):
         "timezone": TIMEZONE,
         **extra,
     }
-    r = requests.get(url, params=params, timeout=30)
-    r.raise_for_status()
+    r = _get(url, params)
     df = pd.DataFrame(r.json()["hourly"])
     df["time"] = pd.to_datetime(df["time"])
     return df.set_index("time")
