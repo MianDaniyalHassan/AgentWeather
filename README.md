@@ -2,23 +2,7 @@
 
 # 🌦️ AgentWeather
 
-<img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=24&duration=3000&pause=1000&color=89B4FA&center=true&vCenter=true&width=760&lines=24-Hour+Weather+%26+AQI+Forecasting;Four+LangGraph+Agents%2C+Zero+Servers;Ingest+%E2%86%92+Train+%E2%86%92+Forecast+%E2%86%92+Alert+%E2%86%92+Self-Monitor;Built+for+Lahore%2C+one+of+the+world%27s+most+polluted+cities" alt="Typing SVG" />
-
 **An agentic forecasting system that predicts weather and air quality 24 hours ahead, writes hazard alerts for different audiences, composes a news-style weather report, and watches itself for drift, retraining its own models when the data or the error changes. It runs entirely on GitHub Actions and Hopsworks.**
-
-<br/>
-
-![Python](https://img.shields.io/badge/Python-3.12-3776AB?style=for-the-badge&logo=python&logoColor=white)
-![LangGraph](https://img.shields.io/badge/LangGraph-4_Agents-1C3C3C?style=for-the-badge&logo=langchain&logoColor=white)
-![Hopsworks](https://img.shields.io/badge/Hopsworks-Feature_Store-1EB182?style=for-the-badge)
-![PyTorch](https://img.shields.io/badge/PyTorch-LSTM-EE4C2C?style=for-the-badge&logo=pytorch&logoColor=white)
-![scikit-learn](https://img.shields.io/badge/scikit--learn-Ridge_%7C_RF-F7931E?style=for-the-badge&logo=scikitlearn&logoColor=white)
-![GitHub Actions](https://img.shields.io/badge/CI%2FCD-GitHub_Actions-2088FF?style=for-the-badge&logo=githubactions&logoColor=white)
-
-![License](https://img.shields.io/badge/License-MIT-a6e3a1?style=flat-square)
-![Status](https://img.shields.io/badge/Status-Active_Development-89b4fa?style=flat-square)
-![City](https://img.shields.io/badge/City-Lahore%2C_PK-f9e2af?style=flat-square)
-![Program](https://img.shields.io/badge/10Pearls_SHINE-Cohort_10_(2026)-585b70?style=flat-square)
 
 <br/>
 
