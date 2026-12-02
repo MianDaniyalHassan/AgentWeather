@@ -19,7 +19,7 @@
 
 ---
 
-## 🚀 Quick Start
+##  Quick Start
 
 Six steps from clone to a full agent run.
 
@@ -76,11 +76,11 @@ python -m agents.run
 
 You will see the 24-hour forecast, any triggered alerts with their per-audience text, the weather report (when one is due), and a summary of every drift check.
 
-> 💡 Prefer to just watch it work? Fork the repo, add the secrets from [Configuration](#%EF%B8%8F-configuration), and enable the three workflows. Ingestion, forecasting, alerting, drift checks and retraining then run on their own.
+>  Prefer to just watch it work? Fork the repo, add the secrets from [Configuration](#%EF%B8%8F-configuration), and enable the three workflows. Ingestion, forecasting, alerting, drift checks and retraining then run on their own.
 
 ---
 
-## 📖 Introduction
+##  Introduction
 
 ### Why AgentWeather exists
 
@@ -117,7 +117,7 @@ AgentWeather is a **backend forecasting and agent system** for one city at a tim
 
 ---
 
-## 🚨 Problem Statement
+## Problem Statement
 
 Three failures that most small forecasting projects have, and where this one addresses them:
 
@@ -132,7 +132,7 @@ Three failures that most small forecasting projects have, and where this one add
 
 ---
 
-## 💡 Solution Overview
+##  Solution Overview
 
 AgentWeather is four stages wired together by three GitHub Actions workflows:
 
@@ -156,7 +156,7 @@ What makes it feel like a production system rather than a notebook:
 
 ---
 
-## ✨ Key Features
+## Key Features
 
 ### 1. Multi-Source Hourly Ingestion
 
@@ -222,7 +222,7 @@ Seven Hopsworks feature groups store forecasts, alerts, reports, every LLM call,
 
 ---
 
-## 🏗️ System Architecture
+## System Architecture
 
 ```mermaid
 flowchart TB
@@ -274,7 +274,7 @@ Nothing here needs to run continuously. Ingestion takes minutes, an agent run ta
 
 ---
 
-## 🔄 One Hour in the Life of the System
+## One Hour in the Life of the System
 
 ```mermaid
 sequenceDiagram
@@ -315,7 +315,7 @@ sequenceDiagram
 
 ---
 
-## 🤖 The Agents
+## The Agents
 
 All four agents are nodes of **one** [LangGraph](https://www.langchain.com/langgraph) `StateGraph` ([`agents/graph.py`](agents/graph.py)). They share a typed `State` (forecast, history, alerts, alert text, report, drift rows, drift action) and persist their outputs to Hopsworks between runs.
 
@@ -337,7 +337,7 @@ flowchart LR
 | **📰 Weather Report** | Daily at 07:00 local, after any **new** alert, or if no report exists yet today | Writes one 100-130 word news-style report from the forecast and active alerts. |
 | **📉 Drift** | Hourly, last in the graph | Runs data drift and model drift checks, logs every check, and on confirmed drift alerts the team and dispatches retraining. A crash inside this node is caught and logged as `drift_action = "error"`; it never takes down the forecast. |
 
-### 🚨 Alert Agent
+###  Alert Agent
 
 Hazard detection is **deliberately not done by the LLM**. [`agents/rules.py`](agents/rules.py) holds the thresholds, so alerts are deterministic and auditable. The LLM only writes the wording.
 
@@ -364,11 +364,11 @@ Hazard detection is **deliberately not done by the LLM**. [`agents/rules.py`](ag
 
 The prompt tells the model to use **only the numbers it is given**, so it cannot invent figures.
 
-### 📰 Weather Report Agent
+###  Weather Report Agent
 
 The report prompt is written to stop the usual LLM failure modes: it must stay at 100-130 words, plain text, no headings or bullets, use the weekday exactly as given, and **must not add advice, locations, events, cloud cover or sky conditions** that are not in the data. The prompt also says explicitly that this is a *forecast*, not a measurement.
 
-### 🔁 LLM Fallback Chain
+### LLM Fallback Chain
 
 ```mermaid
 flowchart LR
@@ -382,7 +382,7 @@ flowchart LR
 
 Each attempt is timed and logged in the **Agent Call Log** (prompt, response, latency in ms, `ok` / `failed`, error text). Failed rows *are* the failure log. The provider that finally answered (a model name or `template`) is stored with every alert and report.
 
-### 📉 Drift Agent
+### Drift Agent
 
 Implemented in [`agents/drift.py`](agents/drift.py). It runs every hour and has two independent detectors.
 
@@ -425,7 +425,7 @@ python -m agents.drift --control    # inject +1.0 / +1.5 / +2.0 std shifts and c
 
 ---
 
-## 🧠 Models & Results
+## Models & Results
 
 ### Data and split
 
@@ -497,7 +497,7 @@ The EDA notebook ([`notebooks/01_eda.ipynb`](notebooks/01_eda.ipynb)) covers mis
 
 ---
 
-## 🗄️ Data Model (Feature Groups)
+## Data Model (Feature Groups)
 
 Everything lives in Hopsworks feature groups with `time` as the event time and an `ingested_at` timestamp as the Hudi precombine key, so re-runs update rows instead of duplicating them.
 
@@ -524,7 +524,7 @@ python check_hopsworks.py   # verify credentials and project connection
 
 ---
 
-## ⚙️ Pipelines & CI/CD
+## Pipelines & CI/CD
 
 Three GitHub Actions workflows run the whole system:
 
@@ -606,7 +606,7 @@ AgentWeather/
 
 ---
 
-## 🧭 Codebase Tour
+##  Codebase Tour
 
 *How to read this repo, in order:*
 
@@ -626,7 +626,7 @@ AgentWeather/
 
 ---
 
-## 📦 Installation
+##  Installation
 
 ### Prerequisites
 
@@ -654,7 +654,7 @@ pip install -r requirements-ingest.txt
 
 ---
 
-## ⚙️ Configuration
+## Configuration
 
 ### Environment variables
 
@@ -694,7 +694,7 @@ For a fork, add these under **Settings → Secrets and variables → Actions**:
 
 ---
 
-## 🛠️ Technologies
+##  Technologies
 
 | Technology | Why it was chosen | Tradeoffs |
 |------------|-------------------|-----------|
@@ -710,7 +710,7 @@ For a fork, add these under **Settings → Secrets and variables → Actions**:
 
 ---
 
-## 🧩 Engineering Decisions
+##  Engineering Decisions
 
 **1. Rules decide, LLMs phrase.** Hazard detection lives in plain Python thresholds, never in a prompt. The LLM receives *already triggered* hazards and is told to use only the numbers provided. That keeps alerts reproducible and makes hallucinated figures impossible by construction.
 
@@ -730,7 +730,7 @@ For a fork, add these under **Settings → Secrets and variables → Actions**:
 
 ---
 
-## ⚠️ Known Limitations
+## Known Limitations
 
 Being upfront about where this stands:
 
@@ -744,7 +744,7 @@ Being upfront about where this stands:
 
 ---
 
-## ❓ FAQ
+##  FAQ
 
 <details>
 <summary><b>Why Open-Meteo instead of OpenWeather?</b></summary>
@@ -790,7 +790,7 @@ Run <code>python -m agents.drift --backtest</code> to see how often the rule wou
 
 ---
 
-## 🔧 Troubleshooting
+##  Troubleshooting
 
 | Symptom | Likely cause | Fix |
 |---------|--------------|-----|
@@ -806,7 +806,7 @@ Run <code>python -m agents.drift --backtest</code> to see how often the rule wou
 
 ---
 
-## 🗺️ Roadmap
+##  Roadmap
 
 **Phase 1: Serving layer**
 - [ ] Streamlit dashboard: 24 h forecasts for all metrics, the news-style report, an Agent Activity panel with alerts
@@ -830,7 +830,7 @@ Run <code>python -m agents.drift --backtest</code> to see how often the rule wou
 
 ---
 
-## 🤝 Contributing
+##  Contributing
 
 1. Fork, then branch (`feat/your-feature`).
 2. Read the [Codebase Tour](#-codebase-tour). It takes about 90 minutes to full context.
@@ -841,13 +841,13 @@ Run <code>python -m agents.drift --backtest</code> to see how often the rule wou
 
 ---
 
-## 📄 License
+## License
 
 MIT License. Free to use, modify and distribute with attribution. See [`LICENSE`](LICENSE).
 
 ---
 
-## 👤 Author
+##  Author
 
 **Mian Daniyal Hassan**
 
@@ -861,8 +861,8 @@ Built as part of the **10Pearls SHINE Internship, Cohort 10 (2026)**. The origin
 
 *Because "AQI 187" should come with advice, and a forecaster should tell you when it stops being right.*
 
-**🌦️ AgentWeather: forecasts that explain themselves and watch their own back.**
+** AgentWeather: forecasts that explain themselves and watch their own back.**
 
-⭐ If this was useful, consider starring the repo!
+ If this was useful, consider starring the repo!
 
 </div>
