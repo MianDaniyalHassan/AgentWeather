@@ -1,4 +1,5 @@
-pandas
+pandas==2.3.3
+numpy==2.4.6
 requests
 python-dotenv
 scikit-learn==1.9.1
@@ -11,5 +12,5 @@ pyarrow
 tzdata
 matplotlib
 ipykernel
-torch
+torch==2.13.0
 statsmodels

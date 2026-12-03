@@ -43,7 +43,7 @@ DATA_FEATURES = [c for c in BASE if c in GROUP]
 CONTROL_FEATURES = ("temperature_2m", "us_aqi", "wind_speed_10m")
 RATIO = {"default": 1.5, "precip": 2.0, "rain": 3.0}
 COOLDOWN_H = 24
-NOTIFIED = {"retrain_triggered", "dispatch_failed", "alert_only"}
+NOTIFIED = {"retrain_triggered"}
 METRICS = ["aqi", "temp", "precip", "humidity", "uv", "wind_speed", "wind_dir", "rain"]
 WORKFLOW = "train.yml"
 

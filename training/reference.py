@@ -14,7 +14,7 @@ import numpy as np
 import pandas as pd
 
 from ingestion.features import BASE
-
+from config import TIMEZONE
 BINS = 5
 EPS = 0.005
 
@@ -53,7 +53,7 @@ def build(train):
 def write(train):
     from ingestion.store import get_feature_store, get_reference_group, insert_retry
 
-    ref = build(train).assign(time=pd.Timestamp.now())
+    ref = build(train).assign(time=pd.Timestamp.now(tz=TIMEZONE).tz_localize(None))
     insert_retry(get_reference_group(get_feature_store()), ref)
     return ref
 

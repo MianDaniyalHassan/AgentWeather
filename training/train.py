@@ -14,6 +14,7 @@ Steps
    window moves every day, so old scores are not comparable) and register the
    new model only if it is better. Every decision goes to registry_log.csv.
 """
+from config import TIMEZONE
 import argparse
 import shutil
 import subprocess
@@ -154,7 +155,7 @@ def main():
         predict.save(folder, m)
         print(f"  re-scored: val {sv['primary']:.4f} | test {st['primary']:.4f}")
 
-        row = {"time": pd.Timestamp.now().isoformat(timespec="seconds"), "target": tgt,
+        row = {"time": pd.Timestamp.now(tz=TIMEZONE).tz_localize(None).isoformat(timespec="seconds"), "target": tgt,
                "candidate": name, "cand_val": sv["primary"], "cand_test": st["primary"],
                "incumbent_val": np.nan, "action": "local_only"}
         if mr is not None:

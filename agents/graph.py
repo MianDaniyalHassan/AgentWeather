@@ -100,6 +100,8 @@ def report_prompt(result, alerts):
         "Use only the facts above, rounded as written, in natural language. "
         "Do not add advice, locations, times or events that are not listed. "
         "Do not describe cloud cover or sky conditions. "
+        "Mention each fact once and do not repeat any. "
+        "Do not comment on how conditions feel or what they mean for people. "
         "Use the weekday exactly as given."
     )
 
