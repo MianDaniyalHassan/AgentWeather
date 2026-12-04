@@ -53,6 +53,7 @@ def get_feature_group(fs):
         hudi_precombine_key=PRECOMBINE,
         time_travel_format="HUDI",
         stream=True,
+        statistics_config=False,
         description="Hourly fused weather and AQI features with 24h-ahead targets",
     )
 
@@ -66,6 +67,7 @@ def get_raw_group(fs):
         hudi_precombine_key=PRECOMBINE,
         time_travel_format="HUDI",
         stream=True,
+        statistics_config=False,
         description="Hourly raw weather and AQI observations",
     )
 
@@ -79,6 +81,7 @@ def get_aqicn_group(fs):
         hudi_precombine_key=PRECOMBINE,
         time_travel_format="HUDI",
         stream=True,
+        statistics_config=False,
         description="Hourly AQICN station AQI reading for validation and fallback",
     )
 
@@ -92,6 +95,7 @@ def _log_group(fs, name, primary_key, description):
         hudi_precombine_key=PRECOMBINE,
         time_travel_format="HUDI",
         stream=True,
+        statistics_config=False,
         description=description,
     )
 
