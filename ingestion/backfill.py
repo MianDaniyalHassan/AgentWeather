@@ -1,10 +1,12 @@
 import argparse
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 import pandas as pd
 
-from ingestion.features import build_features, feature_columns, impute
-from ingestion.openmeteo import fetch_range
+from config import TIMEZONE
+from ingestion.features import build_features, feature_columns
+from ingestion.openmeteo import ARCHIVE_LAG_DAYS, fetch_range
 from ingestion.store import get_feature_group, get_feature_store, get_raw_group, insert_retry
 
 
@@ -19,7 +21,8 @@ def chunks(start, end, days=90):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--start", default="2024-01-01")
-    p.add_argument("--end", default=(date.today() - timedelta(days=7)).isoformat())
+    local_today = datetime.now(ZoneInfo(TIMEZONE)).date()
+    p.add_argument("--end", default=(local_today - timedelta(days=ARCHIVE_LAG_DAYS)).isoformat())
     p.add_argument("--dry-run", action="store_true")
     a = p.parse_args()
 
@@ -33,7 +36,7 @@ def main():
     raw = pd.concat(frames, ignore_index=True)
     raw = raw.drop_duplicates(subset="time", keep="last").sort_values("time")
 
-    df = build_features(impute(raw))
+    df = build_features(raw)
     feats = feature_columns(df)
     before = len(df)
     df = df.dropna(subset=feats).reset_index(drop=True)

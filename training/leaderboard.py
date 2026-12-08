@@ -46,27 +46,22 @@ def main():
         )
         best[tgt] = {"model": winner, "val_rmse": float(val[winner])}
 
-    prob = rain[(rain["model"] != "naive") & rain["brier"].notna()]
-    val = prob[prob["split"] == "val"].set_index("model")["brier"]
-    winner = val.idxmin()
-    t = prob[(prob["split"] == "test") & (prob["model"] == winner)].iloc[0]
-    rows.append(
-        {
-            "target": "target_rain",
-            "best_model": winner,
-            "val_rmse": round(val[winner], 3),  # brier, not rmse
-            "test_rmse": round(t["brier"], 3),
-            "naive_test_rmse": float("nan"),
-            "test_gain_vs_naive_%": float("nan"),
-            "beats_naive_on_test": None,
-        }
-    )
-    best["target_rain"] = {"model": winner, "val_brier": float(val[winner])}
+    prob = rain[rain["model"] != "naive"]
+    val = prob[prob["split"] == "val"].set_index("model")["brier"].dropna()
+    rain_row = {"target": "target_rain", "best_model": "", "val_brier": float("nan"), "test_brier": float("nan")}
+    if not val.empty:
+        winner = val.idxmin()
+        test = prob[prob["split"] == "test"].set_index("model")["brier"]
+        rain_row.update(best_model=winner, val_brier=round(val[winner], 3),
+                        test_brier=round(test.get(winner, float("nan")), 3))
+        best["target_rain"] = {"model": winner, "val_brier": float(val[winner])}
+    else:
+        print("Rain validation Brier is unavailable. Re-run model evaluation to populate it.")
+    rows.append(rain_row)
 
     board = pd.DataFrame(rows)
     pd.set_option("display.width", 220)
-    print("(target_rain rows show Brier score in the rmse columns)\n")
-    print(board.to_string(index=False))
+    print(board.to_string(index=False, na_rep=""))
     board.to_csv(OUT / "leaderboard.csv", index=False)
     (OUT / "best_models.json").write_text(json.dumps(best, indent=2))
     print(f"\nwrote {OUT / 'leaderboard.csv'} and best_models.json")

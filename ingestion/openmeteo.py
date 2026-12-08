@@ -7,6 +7,8 @@ from config import LAT, LON, TIMEZONE
 ARCHIVE_URL = "https://archive-api.open-meteo.com/v1/archive"
 FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
 AQ_URL = "https://air-quality-api.open-meteo.com/v1/air-quality"
+ARCHIVE_LAG_DAYS = 7
+RECENT_LOOKBACK_DAYS = ARCHIVE_LAG_DAYS + 1  # one day of context for 24h features at the handoff
 
 WEATHER_VARS = [
     "temperature_2m",
@@ -58,7 +60,7 @@ def fetch_range(start, end):
     return weather.join(air, how="outer").reset_index()
 
 
-def fetch_recent(past_days=3):
+def fetch_recent(past_days=RECENT_LOOKBACK_DAYS):
     extra = {"past_days": past_days, "forecast_days": 1}
     weather = _fetch(FORECAST_URL, WEATHER_VARS, extra)
     air = _fetch(AQ_URL, AQ_VARS, extra)

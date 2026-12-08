@@ -42,7 +42,8 @@ def rain(y, pred, proba=None):
         "roc_auc": float("nan"),
         "brier": float("nan"),
     }
-    if proba is not None and len(set(y)) > 1:
-        out["roc_auc"] = float(roc_auc_score(y, proba))
-        out["brier"] = float(brier_score_loss(y, proba))
+    if proba is not None:
+        out["brier"] = float(brier_score_loss(y, proba, pos_label=1))
+        if len(set(y)) > 1:
+            out["roc_auc"] = float(roc_auc_score(y, proba))
     return out

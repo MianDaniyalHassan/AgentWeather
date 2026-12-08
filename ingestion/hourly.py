@@ -3,8 +3,8 @@ import argparse
 import pandas as pd
 
 from ingestion.aqicn import fetch_current, local_hour
-from ingestion.features import build_features, feature_columns, impute
-from ingestion.openmeteo import fetch_recent
+from ingestion.features import build_features, feature_columns
+from ingestion.openmeteo import RECENT_LOOKBACK_DAYS, fetch_recent
 from ingestion.store import (
     get_aqicn_group,
     get_feature_group,
@@ -18,14 +18,14 @@ def build_recent(past_days):
     raw = fetch_recent(past_days)
     raw = raw[raw["time"] <= pd.Timestamp(local_hour())]
     raw = raw.drop_duplicates(subset="time", keep="last").sort_values("time")
-    df = build_features(impute(raw))
+    df = build_features(raw)
     df = df.dropna(subset=feature_columns(df)).reset_index(drop=True)
     return raw.reset_index(drop=True), df
 
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--past-days", type=int, default=3)
+    p.add_argument("--past-days", type=int, default=RECENT_LOOKBACK_DAYS)
     p.add_argument("--dry-run", action="store_true")
     a = p.parse_args()
 

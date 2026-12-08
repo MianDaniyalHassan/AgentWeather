@@ -160,7 +160,7 @@ What makes it feel like a production system rather than a notebook:
 
 ### 1. Multi-Source Hourly Ingestion
 
-**What it does:** Every hour, fetches the last 3 days of weather and air-quality data plus the latest forecast hour, fuses them into one record per timestamp, imputes gaps, engineers features, and writes everything to Hopsworks.
+**What it does:** Every hour, fetches the previous eight Lahore calendar days and today's hours through the current hour. The lookback overlaps the archive cutoff and provides a full day of context for the 24-hour features. The workflow aligns weather and air quality by timestamp, builds the features, and writes them and the raw data to Hopsworks.
 
 **How it works internally:**
 - [`ingestion/openmeteo.py`](ingestion/openmeteo.py) pulls five weather variables (temperature, humidity, precipitation, wind speed, wind direction) and four air-quality variables (US AQI, PM10, PM2.5, UV index) from the **Open-Meteo** archive, forecast and air-quality APIs, time-aligned to the configured timezone.
@@ -178,18 +178,18 @@ What makes it feel like a production system rather than a notebook:
 | Step | What happens |
 |------|--------------|
 | **Reindex** | Sort, de-duplicate on `time`, reindex to a strict hourly grid |
-| **Impute** | Time-based interpolation fills gaps of **up to 6 hours** between observations. Longer gaps and gaps at the edges stay empty. `n_imputed` counts values actually filled per row |
+| **Impute** | Carry the last observed input forward for **at most 6 hours**. Leading gaps and hours beyond that limit remain empty. `n_imputed` counts values filled per row |
 | **Time features** | `hour`, `day`, `month`, `dayofweek` |
 | **Wind as a circle** | `wind_dir_sin`, `wind_dir_cos`, so the model never sees a 359° → 0° jump |
 | **Rate of change** | 1-hour and 24-hour differences for AQI, temperature, humidity, wind speed, precipitation |
 | **Rolling means** | 6-hour and 24-hour rolling averages for the same five variables |
-| **Targets** | 7 regression targets shifted **−24 h** (`target_aqi`, `target_temp`, `target_precip`, `target_humidity`, `target_uv`, `target_wind_speed`, `target_wind_dir`) plus `target_rain` (1 if precipitation ≥ 0.1 mm) |
+| **Targets** | Use observed values **24 hours ahead** for the 7 regression targets and for `target_rain` (1 if recorded precipitation ≥ 0.1 mm). Missing observations leave the corresponding targets unlabeled |
 
 The newest 24 hours have no target yet, so they are kept for forecasting only. The model input is **35 features**.
 
 ### 3. Backfill
 
-**What it does:** Runs the same feature code over history to build the training set. [`ingestion/backfill.py`](ingestion/backfill.py) fetches in **90-day chunks**, de-duplicates, builds features, and inserts into both the raw and feature groups. The default end date is *today − 7 days* because the archive API lags real time.
+**What it does:** Runs the same feature code over history to build the training set. [`ingestion/backfill.py`](ingestion/backfill.py) fetches in **90-day chunks**, de-duplicates, builds features, and inserts into both the raw and feature groups. Its default end date is *Lahore today − 7 days* because the archive lags real time. The default hourly lookback starts one day earlier to cover the handoff.
 
 ### 4. A Model Zoo, Honestly Compared
 
@@ -287,7 +287,7 @@ sequenceDiagram
     participant TR as train.yml
 
     GH->>ING: cron at minute 17
-    ING->>ING: fetch 3 days, fuse, impute, features
+    ING->>ING: fetch 8 days, align, impute, build features
     ING->>HW: insert weather_features, weather_raw, aqicn_live
     GH->>AG: workflow_run (on ingestion success)
     AG->>HW: read latest 48 feature rows and best_* models
@@ -688,7 +688,7 @@ For a fork, add these under **Settings → Secrets and variables → Actions**:
 |----------|------|---------|------------------|
 | `CITY`, `LAT`, `LON`, `TIMEZONE` | `config.py` | Lahore | Which city is forecast |
 | `LLM_MODELS` | `config.py` | `gpt-oss-120b`, `gpt-oss-20b` | LLM fallback order |
-| `MAX_GAP_HOURS` | `ingestion/features.py` | `6` | Longest gap that gets interpolated |
+| `MAX_GAP_HOURS` | `ingestion/features.py` | `6` | Maximum hours to carry an observed input forward |
 | `RAIN_THRESHOLD_MM` | `ingestion/features.py` | `0.1` | What counts as "rain" |
 | `TEST_FRAC` / `VAL_FRAC` / `GAP` | `training/data.py` | `0.2` / `0.1` / `24` | Split sizes and boundary gap |
 | `SEQ`, `HIDDEN`, `PATIENCE` | `training/lstm.py` | `24`, `64`, `6` | LSTM window, size, early stopping |
