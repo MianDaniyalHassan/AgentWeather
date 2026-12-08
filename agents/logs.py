@@ -19,7 +19,7 @@ from training import predict
 PENDING_CALLS = Path(__file__).resolve().parents[1] / "training" / "results" / "pending_agent_calls"
 
 
-def ledger_frame(result, folders):
+def ledger_frame(result, folders, versions):
     rows = []
     for tgt, value in result["forecast"].items():
         folder = folders[tgt]
@@ -30,14 +30,14 @@ def ledger_frame(result, folders):
                 "metric": tgt.removeprefix("target_"),
                 "forecast": float(value),
                 "model": predict.manifest(folder)["model"],
-                "model_version": int(Path(folder).name.rsplit("_", 1)[1]),
+                "model_version": versions[tgt],
             }
         )
     return pd.DataFrame(rows)
 
 
-def write_ledger(result, folders):
-    df = ledger_frame(result, folders)
+def write_ledger(result, folders, versions):
+    df = ledger_frame(result, folders, versions)
     insert_retry(get_ledger_group(get_feature_store()), df)
     return df
 
@@ -70,11 +70,12 @@ class CallLog:
     def __init__(self):
         self.rows = []
 
-    def call(self, agent, provider, prompt, fn):
+    def call(self, agent, provider, prompt, fn, *, validate=None):
         t0 = time.perf_counter()
-        response, status, error = None, "ok", ""
+        raw, response, status, error = None, None, "ok", ""
         try:
-            response = fn()
+            raw = fn()
+            response = raw if validate is None else validate(raw)
         except Exception as e:
             status, error = "failed", str(e)
         self.rows.append(
@@ -84,7 +85,7 @@ class CallLog:
                 "agent": agent,
                 "provider": provider,
                 "prompt": prompt,
-                "response": response or "",
+                "response": "" if raw is None else str(raw),
                 "latency_ms": int((time.perf_counter() - t0) * 1000),
                 "status": status,
                 "error": error,

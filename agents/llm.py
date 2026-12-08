@@ -11,23 +11,29 @@ def _ask(model, prompt):
     return llm.invoke(prompt).content
 
 
-def _ask_json(model, prompt, keys):
-    raw = _ask(model, prompt).strip()
-    clean = re.sub(r"^```(?:json)?|```$", "", raw, flags=re.M).strip()
-    data = json.loads(clean)
-    if not all(isinstance(data.get(k), str) and data[k] for k in keys):
-        raise ValueError("response missing required keys")
-    return clean
+def validate_response(raw, keys):
+    if not isinstance(raw, str) or not raw.strip():
+        raise ValueError("response must be non-empty text")
+    clean = raw.strip()
+    if keys is None:
+        if clean.startswith(("```", "{", "[")):
+            raise ValueError("report response must be plain text")
+        return clean
+
+    fenced = re.fullmatch(r"```(?:json)?\s*(.*?)\s*```", clean, flags=re.IGNORECASE | re.DOTALL)
+    data = json.loads(fenced[1] if fenced else clean)
+    if not isinstance(data, dict) or data.keys() != set(keys):
+        raise ValueError("alert response must contain exactly the required audience keys")
+    if not all(isinstance(value, str) and value.strip() for value in data.values()):
+        raise ValueError("alert response must contain non-empty text for each audience")
+    return {key: data[key].strip() for key in keys}
 
 
 def generate(log, agent, prompt, template, keys=None):
     for model in LLM_MODELS:
-        if keys:
-            fn = lambda m=model: _ask_json(m, prompt, keys)
-        else:
-            fn = lambda m=model: _ask(m, prompt)
-        out = log.call(agent, model, prompt, fn)
-        if out:
-            return (json.loads(out) if keys else out), model
+        out = log.call(agent, model, prompt, lambda: _ask(model, prompt),
+                       validate=lambda raw: validate_response(raw, keys))
+        if out is not None:
+            return out, model
     log.call(agent, "template", prompt, lambda: json.dumps(template) if keys else template)
     return template, "template"

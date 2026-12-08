@@ -4,8 +4,8 @@ Data drift   PSI of the last 14 days of each monitored feature against the
              training split, using the calendar months the live window falls in.
              Precipitation is excluded: most hours are dry, so its quantile bins
              collapse and PSI cannot move. Rain is covered by model drift.
-Model drift  recent forecast error (ledger vs actuals) against the validation
-             error stored with the registered model.
+Model drift  recent forecast error (ledger vs actuals) normalized by the
+             validation error of the version that made each forecast.
 
 Drift is confirmed when a model metric crosses its threshold, or when at least
 PSI_MIN_GROUPS groups of related features cross the PSI threshold (AQI, PM10 and
@@ -24,8 +24,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import requests
-from sklearn.metrics import brier_score_loss
 
+from config import TIMEZONE
 from ingestion.features import BASE
 from training import metrics, reference
 
@@ -43,7 +43,7 @@ DATA_FEATURES = [c for c in BASE if c in GROUP]
 CONTROL_FEATURES = ("temperature_2m", "us_aqi", "wind_speed_10m")
 RATIO = {"default": 1.5, "precip": 2.0, "rain": 3.0}
 COOLDOWN_H = 24
-NOTIFIED = {"retrain_triggered"}
+COOLDOWN_MARKERS = {"retrain_pending", "retrain_triggered"}
 METRICS = ["aqi", "temp", "precip", "humidity", "uv", "wind_speed", "wind_dir", "rain"]
 WORKFLOW = "train.yml"
 
@@ -86,51 +86,83 @@ def data_drift(history, ref):
 
 
 def model_drift(history, ledger, val_err):
+    if "model_version" not in ledger:
+        print("model drift skipped: the ledger has no model versions")
+        return []
     ledger = latest(ledger, ["time", "metric"])
+    history = latest(history, ["time"])
     since = history["time"].max() - pd.Timedelta(hours=MODEL_WINDOW_H)
     led = ledger[ledger["time"] > since]
     rows, short = [], []
-    for m, ref_err in val_err.items():
+    for m, forecasts in led.groupby("metric"):
         col = f"target_{m}"
-        d = led[led["metric"] == m].merge(history[["time", col]], on="time").dropna(subset=[col])
-        if len(d) < MIN_ORIGINS:
-            short.append(f"{m}:{len(d)}")
+        if m not in METRICS or col not in history:
             continue
-        y, p = d[col].to_numpy(float), d["forecast"].to_numpy(float)
-        if m == "wind_dir":
-            err = metrics.wind_dir(y, p)["rmse"]
-        elif m == "rain":
-            err = brier_score_loss(y.astype(int), p)
+        d = forecasts.merge(history[["time", col]], on="time")
+        versions = pd.to_numeric(d["model_version"], errors="coerce")
+        baseline = versions.map(val_err.get(m, {})).to_numpy(dtype=float, na_value=np.nan)
+        y = pd.to_numeric(d[col], errors="coerce").to_numpy(dtype=float, na_value=np.nan)
+        p = pd.to_numeric(d["forecast"], errors="coerce").to_numpy(dtype=float, na_value=np.nan)
+        valid = np.isfinite(y) & np.isfinite(p) & np.isfinite(baseline) & (baseline >= 0)
+        if m == "rain":
+            valid &= np.isin(y, [0, 1]) & (p >= 0) & (p <= 1)
+        count = int(valid.sum())
+        if count < MIN_ORIGINS:
+            short.append(f"{m}:{count}")
+            continue
+        y, p, baseline = y[valid], p[valid], np.maximum(baseline[valid], 1e-9)
+        error = metrics.ang_diff(p, y) if m == "wind_dir" else p - y
+        if m == "rain":
+            ratio = np.mean(np.square(error) / baseline)
         else:
-            err = float(np.sqrt(np.mean((y - p) ** 2)))
-        rows.append(check(m, "model", err / max(ref_err, 1e-9), RATIO.get(m, RATIO["default"])))
+            ratio = np.sqrt(np.mean(np.square(error / baseline)))
+        rows.append(check(m, "model", ratio, RATIO.get(m, RATIO["default"])))
     if short:
-        print(f"model drift waiting for {MIN_ORIGINS} scored forecasts ({', '.join(short)})")
+        print(f"model drift needs {MIN_ORIGINS} forecasts with actuals and version baselines ({', '.join(short)})")
     return rows
 
 
 def validation_errors(project):
-    """Validation error stored with the current registered model of each target."""
+    """Read the validation errors by target and registered version."""
     mr = project.get_model_registry()
     out = {}
     for m in METRICS:
-        best = max(mr.get_models(f"best_{m}"), key=lambda x: x.version)
-        out[m] = float(best.training_metrics["val_brier" if m == "rain" else "val_rmse"])
+        try:
+            models = mr.get_models(f"best_{m}")
+            if not isinstance(models, list):
+                raise TypeError("Expected a list of model versions from the registry")
+        except Exception as e:
+            print(f"model drift could not read {m} version baselines ({type(e).__name__})")
+            continue
+        key = "val_brier" if m == "rain" else "val_rmse"
+        baselines = {}
+        for model in models:
+            try:
+                version = int(model.version)
+                error = float(model.training_metrics[key])
+            except (AttributeError, KeyError, TypeError, ValueError):
+                continue
+            if np.isfinite(error) and error >= 0:
+                baselines[version] = error
+        out[m] = baselines
     return out
 
 
-def recently_triggered(fs, now):
+def cooldown_status(fs, now):
     from ingestion.store import get_drift_group
 
     try:
         df = get_drift_group(fs).read()
-    except Exception:
-        return False
-    if df.empty:
-        return False
-    df["time"] = pd.to_datetime(df["time"]).dt.tz_localize(None)
-    recent = df[df["action"].isin(NOTIFIED) & (df["time"] > now - pd.Timedelta(hours=COOLDOWN_H))]
-    return not recent.empty
+        markers = df.loc[df["action"].isin(COOLDOWN_MARKERS), "time"]
+        times = pd.to_datetime(markers).dt.tz_localize(None)
+        if times.isna().any():
+            raise ValueError("Retraining history has a missing timestamp")
+    except Exception as e:
+        print(f"retrain cooldown history unavailable ({type(e).__name__})")
+        return "cooldown_unavailable"
+    if times.gt(now - pd.Timedelta(hours=COOLDOWN_H)).any():
+        return "cooldown"
+    return None
 
 
 def notify(text):
@@ -143,10 +175,7 @@ def notify(text):
             print(f"webhook failed: {e}")
 
 
-def dispatch():
-    token = os.getenv("GH_TOKEN")
-    if not token:
-        return "alert_only"
+def dispatch(token):
     repo = os.getenv("GITHUB_REPOSITORY", "MianDaniyalHassan/AgentWeather")
     try:
         r = requests.post(
@@ -162,6 +191,22 @@ def dispatch():
         return "dispatch_failed"
 
 
+def request_retraining(fs, now):
+    from ingestion.store import get_drift_group, insert_retry
+
+    token = os.getenv("GH_TOKEN")
+    if not token:
+        return "alert_only"
+
+    marker = {**check("retraining", "control", 0, 0), "time": now, "action": "retrain_pending"}
+    try:
+        insert_retry(get_drift_group(fs), pd.DataFrame([marker]))
+    except Exception as e:
+        print(f"retrain cooldown marker could not be written ({type(e).__name__})")
+        return "cooldown_unavailable"
+    return dispatch(token)
+
+
 def apply_actions(rows, fs, now):
     over = [r for r in rows if r["score"] >= r["threshold"]]
     data_over = [r for r in over if r["drift_type"] == "data"]
@@ -173,10 +218,10 @@ def apply_actions(rows, fs, now):
             r["action"] = "watch"
     if not confirmed:
         return "none"
-    if recently_triggered(fs, now):
-        action = "cooldown"
-    else:
-        action = dispatch()
+    action = cooldown_status(fs, now)
+    if action is None:
+        action = request_retraining(fs, now)
+    if action in {"retrain_triggered", "dispatch_failed", "alert_only"}:
         notify("; ".join(
             f"{r['drift_type']} drift on {r['metric']}: {r['score']:.2f} (threshold {r['threshold']})"
             for r in confirmed
@@ -187,7 +232,6 @@ def apply_actions(rows, fs, now):
 
 
 def run(history, project):
-    from ingestion.aqicn import local_hour
     from ingestion.store import get_ledger_group, get_reference_group
 
     fs = project.get_feature_store()
@@ -202,7 +246,8 @@ def run(history, project):
         rows += model_drift(history, ledger, validation_errors(project))
     except Exception as e:
         print(f"model drift skipped: {e}")
-    return rows, apply_actions(rows, fs, pd.Timestamp(local_hour()))
+    now = pd.Timestamp.now(tz=TIMEZONE).tz_localize(None)
+    return rows, apply_actions(rows, fs, now)
 
 
 def windows(df, ref, step=24):

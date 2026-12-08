@@ -115,6 +115,7 @@ def check_folder(folder):
 def load_registry_models(project, tries=3):
     mr = project.get_model_registry()
     folders = {}
+    versions = {}
     for tgt in TARGETS:
         name = "best_" + tgt.removeprefix("target_")
         model = max(mr.get_models(name), key=lambda m: m.version)
@@ -130,7 +131,8 @@ def load_registry_models(project, tries=3):
                 if attempt == tries:
                     raise
         folders[tgt] = folder
-    return folders
+        versions[tgt] = int(model.version)
+    return folders, versions
 
 
 def forecast(folders, df):

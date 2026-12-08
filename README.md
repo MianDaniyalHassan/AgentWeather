@@ -317,7 +317,7 @@ sequenceDiagram
 
 ## The Agents
 
-All four agents are nodes of **one** [LangGraph](https://www.langchain.com/langgraph) `StateGraph` ([`agents/graph.py`](agents/graph.py)). They share a typed `State` (forecast, history, alerts, alert text, report, drift rows, drift action) and persist their outputs to Hopsworks between runs.
+All four agents are nodes of **one** [LangGraph](https://www.langchain.com/langgraph) `StateGraph` ([`agents/graph.py`](agents/graph.py)). On startup, the graph restores the last completed state from `agent_state`, a companion to the Forecast Ledger linked by forecast origin. It uses the restored alerts and last report to route the new run. It rebuilds feature history and model paths each run and saves the new snapshot after the graph and call-log flush succeed.
 
 ```mermaid
 flowchart LR
@@ -392,9 +392,9 @@ Implemented in [`agents/drift.py`](agents/drift.py). It runs every hour and has 
 - 8 features are monitored, split into three groups: **air** (AQI, PM10, PM2.5), **thermal** (temperature, humidity, UV) and **wind** (speed, direction). Precipitation is excluded because most hours are dry, so its quantile bins collapse and PSI cannot move; rain is covered by model drift instead.
 
 **Model drift** compares recent forecast error with the error recorded when the model was registered:
-- Recent error comes from the Forecast Ledger scored against actuals over the last **7 days** (needs at least **48 scored forecasts**).
-- Reference error is the `val_rmse` (or `val_brier` for rain) stored with the current registered model.
-- Fires when `recent / validation` crosses **1.5×** (default), **2.0×** (precipitation) or **3.0×** (rain Brier). Wind direction uses angular RMSE.
+- The Forecast Ledger supplies the model version for each origin. The last **7 days** need at least **48 forecasts per metric** with both actuals and a known validation baseline.
+- For regression, take the root mean square of forecast errors normalized by the matching version's `val_rmse`. Wind direction uses angular error. For rain, take the mean squared probability error divided by the corresponding version's `val_brier` for each forecast.
+- The resulting ratios trigger at **1.5×** (default), **2.0×** (precipitation) or **3.0×** (rain Brier).
 
 **Confirmation and action:**
 
@@ -405,16 +405,20 @@ flowchart TD
     M -->|"no"| P{"PSI over 0.75 in all<br/>3 feature groups?"}
     P -->|"yes"| CONF
     P -->|"no"| W["Mark over-threshold PSI rows as 'watch'<br/>no action"]
-    CONF --> CD{"Already triggered<br/>in the last 24 h?"}
-    CD -->|"yes"| COOL["action = cooldown"]
-    CD -->|"no"| DISP["Dispatch train.yml<br/>+ webhook notification"]
+    CONF --> CD{"Cooldown history available<br/>and no recent dispatch attempt?"}
+    CD -->|"unavailable"| BLOCK["action = cooldown_unavailable"]
+    CD -->|"recent attempt"| COOL["action = cooldown"]
+    CD -->|"clear"| TOKEN{"GH_TOKEN available?"}
+    TOKEN -->|"no"| AO["alert_only"]
+    TOKEN -->|"yes"| RESERVE{"Cooldown marker recorded?"}
+    RESERVE -->|"no"| BLOCK
+    RESERVE -->|"yes"| DISP["Dispatch train.yml<br/>+ webhook notification"]
     DISP --> OUT{"Result"}
     OUT -->|"token + success"| RT["retrain_triggered"]
     OUT -->|"API error"| DF["dispatch_failed"]
-    OUT -->|"no GH_TOKEN"| AO["alert_only"]
 ```
 
-AQI, PM10 and PM2.5 move together, so they count as **one** group, and a single noisy feature never starts a retrain. Every check, triggered or not, is written to the Drift Log with its score, threshold and action.
+AQI, PM10 and PM2.5 move together, so they count as **one** group, and a single noisy feature never starts a retrain. Every check is written to the Drift Log with its score, threshold and action. The agent also records a separate `retrain_pending` marker before calling GitHub. The marker holds the 24-hour cooldown if the call outcome is uncertain or the final status cannot be logged.
 
 **Don't trust, verify.** The agent ships two calibration tools:
 
@@ -507,6 +511,7 @@ Everything lives in Hopsworks feature groups with `time` as the event time and a
 | `weather_raw` | 3 | `time` | Raw hourly observations |
 | `aqicn_live` | 1 | `time` | Hourly AQICN station reading, for validation and fallback |
 | `forecast_ledger` | 1 | `time`, `metric` | **Every forecast:** origin time, target time, metric, value, model, model version |
+| `agent_state` | 1 | `city` | Last completed graph state and report, linked to the Forecast Ledger by forecast origin |
 | `agent_calls` | 1 | `call_id` | **Every LLM call:** prompt, response, latency, status, error |
 | `drift_log` | 1 | `time`, `metric`, `drift_type` | **Every drift check:** score, threshold, action taken |
 | `alerts` | 1 | `time`, `metric` | Triggered hazards with text for public, sensitive groups and workers |

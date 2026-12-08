@@ -1,11 +1,14 @@
 from agents.graph import build
 from agents.logs import CallLog
+from agents.state import load_state, save_state
+from ingestion.store import get_feature_store
 
 
 def main():
     log = CallLog()
     try:
-        out = build(log).invoke({})
+        fs = get_feature_store()
+        out = build(log).invoke({"previous": load_state(fs)})
     except BaseException as run_error:
         try:
             log.flush()
@@ -14,6 +17,7 @@ def main():
         raise
     else:
         log.flush()
+        save_state(fs, out)
     print(out["forecast"])
     print(out.get("alerts"))
     print(out.get("alert_text"), out.get("alert_provider"))

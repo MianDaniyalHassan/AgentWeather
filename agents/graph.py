@@ -24,6 +24,7 @@ LABELS = {
 
 
 class State(TypedDict, total=False):
+    previous: dict
     folders: dict
     forecast: dict
     history: object
@@ -121,7 +122,10 @@ def report_template(result, alerts):
     return text
 
 
-def previous_alerts(origin):
+def previous_alerts(origin, previous):
+    last_origin = previous.get("forecast", {}).get("origin_time")
+    if last_origin in (origin, origin - pd.Timedelta(hours=1)):
+        return {(a["metric"], a["level"]) for a in previous["alerts"]}
     try:
         fs = get_project().get_feature_store()
         df = get_alerts_group(fs).read()
@@ -155,9 +159,12 @@ def forecast_node(state):
     df = df.sort_values("time")
     history = df.tail(HISTORY_HOURS).reset_index(drop=True)
     df = df.tail(48)
-    folders = predict.load_registry_models(project)
+    folders, versions = predict.load_registry_models(project)
     result = predict.forecast(folders, df)
-    logs.write_ledger(result, folders)
+    last_origin = state.get("previous", {}).get("forecast", {}).get("origin_time")
+    if last_origin is not None and result["origin_time"] < last_origin:
+        raise ValueError("Latest features are older than the last completed agent run")
+    logs.write_ledger(result, folders, versions)
     return {"forecast": result, "folders": folders, "history": history}
 
 
@@ -168,7 +175,7 @@ def make_alert_node(log):
         alerts = rules.evaluate(result, thr)
         if not alerts:
             return {"alerts": [], "new_alert": False}
-        prev = previous_alerts(result["origin_time"])
+        prev = previous_alerts(result["origin_time"], state.get("previous", {}))
         new = any((a["metric"], a["level"]) not in prev for a in alerts)
         text, provider = generate(
             log, "alert", alert_prompt(result, alerts), alert_template(alerts), keys=AUDIENCES
@@ -203,8 +210,18 @@ def drift_node(state):
 
 def route(state):
     origin = state["forecast"]["origin_time"]
-    due = origin.hour == REPORT_HOUR or state.get("new_alert") or report_missing(origin)
-    return "report" if due else "drift"
+    if state.get("new_alert"):
+        return "report"
+    last_report = state.get("previous", {}).get("last_report")
+    report_origin = last_report["origin_time"] if last_report else None
+    if origin.hour == REPORT_HOUR:
+        return "drift" if report_origin == origin else "report"
+    if origin.hour > REPORT_HOUR:
+        if report_origin is not None:
+            return "report" if report_origin.date() < origin.date() else "drift"
+        if report_missing(origin):
+            return "report"
+    return "drift"
 
 
 def build(log):

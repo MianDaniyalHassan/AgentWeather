@@ -6,6 +6,7 @@ from config import HOPSWORKS_KEY, HOPSWORKS_PROJECT
 
 FG_VERSION = 3
 PRECOMBINE = "ingested_at"
+AGENT_STATE_GROUP = "agent_state"
 
 
 class FeatureWriteError(RuntimeError):
@@ -112,6 +113,11 @@ def _log_group(fs, name, primary_key, description):
 def get_ledger_group(fs):
     return _log_group(fs, "forecast_ledger", ["time", "metric"],
                       "Every 24h-ahead forecast: origin time, target time, metric, value, model")
+
+
+def get_agent_state_group(fs):
+    return _log_group(fs, AGENT_STATE_GROUP, ["city"],
+                      "Latest completed LangGraph state per city, linked by forecast origin")
 
 
 def get_agent_calls_group(fs):
