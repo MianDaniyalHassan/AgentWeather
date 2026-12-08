@@ -8,7 +8,8 @@ def main():
     log = CallLog()
     try:
         fs = get_feature_store()
-        out = build(log).invoke({"previous": load_state(fs)})
+        previous = load_state(fs)
+        out = build(log).invoke({"previous": previous})
     except BaseException as run_error:
         try:
             log.flush()

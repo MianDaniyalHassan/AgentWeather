@@ -374,13 +374,13 @@ The report prompt is written to stop the usual LLM failure modes: it must stay a
 flowchart LR
     P["Prompt"] --> M1["Groq<br/>openai/gpt-oss-120b"]
     M1 -->|"ok"| OK["✅ Use response"]
-    M1 -->|"error / bad JSON"| M2["Groq<br/>openai/gpt-oss-20b"]
+    M1 -->|"error / invalid reply"| M2["Groq<br/>openai/gpt-oss-20b"]
     M2 -->|"ok"| OK
-    M2 -->|"error / bad JSON"| TPL["📋 Deterministic template<br/>(always works)"]
+    M2 -->|"error / invalid reply"| TPL["📋 Deterministic template"]
     TPL --> OK
 ```
 
-Each attempt is timed and logged in the **Agent Call Log** (prompt, response, latency in ms, `ok` / `failed`, error text). Failed rows *are* the failure log. The provider that finally answered (a model name or `template`) is stored with every alert and report.
+Each attempt is timed and logged in the **Agent Call Log** (prompt, provider reply, latency in ms, `ok` / `failed`, error text). Empty or invalid replies are logged as failures, with the original reply retained when available. The provider that finally answered (a model name or `template`) is stored with every alert and report.
 
 ### Drift Agent
 

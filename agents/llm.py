@@ -31,7 +31,7 @@ def validate_response(raw, keys):
 
 def generate(log, agent, prompt, template, keys=None):
     for model in LLM_MODELS:
-        out = log.call(agent, model, prompt, lambda: _ask(model, prompt),
+        out = log.call(agent, model, prompt, lambda name=model: _ask(name, prompt),
                        validate=lambda raw: validate_response(raw, keys))
         if out is not None:
             return out, model
