@@ -5,7 +5,7 @@ A saved model is a folder with manifest.json plus its artifacts:
     sklearn  manifest + model.joblib
     lstm     manifest + lstm.pt + lstm_meta.json
 
-predict(folder, df) takes the feature table (sorted, hourly, contiguous) and
+predict(folder, df) takes the feature table sorted by time and
 returns a Series indexed by `time`. Rain returns a probability, wind direction
 returns degrees. LSTM rows without a full 24h window are simply absent.
 """
@@ -16,7 +16,6 @@ from pathlib import Path
 import joblib
 import numpy as np
 import pandas as pd
-from numpy.lib.stride_tricks import sliding_window_view
 
 from ingestion.features import TARGET_SRC
 from training import data
@@ -76,8 +75,10 @@ def predict(folder, df):
         feats, seq, reg = meta["features"], meta["seq"], meta["reg_targets"]
         mu = pd.Series(meta["x_mean"], index=feats)
         sd = pd.Series(meta["x_std"], index=feats)
-        X = ((df[feats] - mu) / sd).values.astype(np.float32)
-        W = sliding_window_view(X, seq, axis=0).transpose(0, 2, 1)
+        X = ((df[feats] - mu) / sd).to_numpy(dtype=np.float32, na_value=np.nan)
+        W, ends = data.hourly_windows(X, t, seq)
+        if not len(ends):
+            return pd.Series(dtype=float, index=t.iloc[ends])
 
         net = Net(len(feats))
         net.load_state_dict(torch.load(d / "lstm.pt"))
@@ -94,7 +95,7 @@ def predict(folder, df):
             v = data.xy_to_wind_dir(raw[:, len(reg) : len(reg) + 2])
         else:
             v = raw[:, reg.index(tgt)]
-        return pd.Series(v, index=t.iloc[seq - 1 :])
+        return pd.Series(v, index=t.iloc[ends])
 
     raise ValueError(f"unknown model kind: {kind}")
 
@@ -134,13 +135,15 @@ def load_registry_models(project, tries=3):
 
 def forecast(folders, df):
     df = df.sort_values("time").reset_index(drop=True)
-    gaps = int(df["time"].diff().dropna().ne(pd.Timedelta(hours=1)).sum())
-    if gaps:
-        raise ValueError(f"{gaps} non-hourly gaps in feature rows")
+    if df.empty:
+        raise ValueError("No feature rows available for forecasting")
     last = df["time"].iloc[-1]
     out = {}
     for tgt, folder in folders.items():
-        v = float(predict(folder, df).loc[last])
+        values = predict(folder, df)
+        if last not in values.index:
+            raise ValueError(f"No {tgt} forecast for {last}: incomplete hourly input window")
+        v = float(values.loc[last])
         lo, hi = CLIP.get(tgt, (None, None))
         if lo is not None:
             v = max(v, lo)

@@ -39,10 +39,13 @@ def impute(df):
     df = df.set_index("time").sort_index()
     df = df[~df.index.duplicated(keep="last")]
     df = df.asfreq("h")
-    df["n_imputed"] = df[BASE].isna().sum(axis=1)
-    df[BASE] = df[BASE].interpolate(
-        method="time", limit=MAX_GAP_HOURS, limit_direction="both"
-    )
+    missing = df[BASE].isna()
+    for col in BASE:
+        absent = missing[col]
+        gap_sizes = absent.groupby((~absent).cumsum()).transform("sum")
+        filled = df[col].interpolate(method="time", limit_area="inside")
+        df[col] = filled.mask(absent & gap_sizes.gt(MAX_GAP_HOURS))
+    df["n_imputed"] = (missing & df[BASE].notna()).sum(axis=1)
     return df.reset_index()
 
 

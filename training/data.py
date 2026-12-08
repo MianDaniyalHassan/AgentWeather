@@ -2,6 +2,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from numpy.lib.stride_tricks import sliding_window_view
 
 CACHE = Path(__file__).parent / "cache" / "features.parquet"
 
@@ -43,6 +44,22 @@ def split(df):
     val = lab.iloc[val_start : test_start - GAP]
     test = lab.iloc[test_start:]
     return train, val, test
+
+
+def hourly_windows(values, times, length):
+    """Return complete windows and their end positions in the input frame."""
+    if len(values) < length:
+        return np.empty((0, length, values.shape[1]), dtype=values.dtype), np.empty(0, dtype=int)
+
+    valid_rows = times.notna().to_numpy() & np.isfinite(values).all(axis=1)
+    valid = sliding_window_view(valid_rows, length).all(axis=1)
+    if length > 1:
+        step_is_hourly = times.diff().iloc[1:].eq(pd.Timedelta(hours=1)).to_numpy()
+        valid &= sliding_window_view(step_is_hourly, length - 1).all(axis=1)
+
+    ends = np.flatnonzero(valid) + length - 1
+    windows = sliding_window_view(values, length, axis=0).swapaxes(1, 2)
+    return windows[valid], ends
 
 
 def wind_dir_xy(deg):

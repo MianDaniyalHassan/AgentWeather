@@ -93,10 +93,13 @@ def build(tgt, name, train, feats):
     return d
 
 
-def score(folder, lab, part, tgt, thr=None):
-    """Metrics of a saved model on `part`. Lower primary is better."""
-    p = predict.predict(folder, lab).reindex(part["time"]).values
-    y = part[tgt].values
+def score(predictions, part, tgt, thr=None):
+    """Score the forecast origins present in both predictions and the split."""
+    matched = part[part["time"].isin(predictions.index)]
+    if matched.empty:
+        raise ValueError(f"No usable predictions for {tgt} on this split")
+    p = predictions.reindex(matched["time"]).to_numpy()
+    y = matched[tgt].to_numpy()
     if tgt == "target_rain":
         yi = y.astype(int)
         if thr is None:
@@ -106,16 +109,6 @@ def score(folder, lab, part, tgt, thr=None):
         return {**s, "threshold": thr, "primary": s["brier"]}
     s = metrics.wind_dir(y, p) if tgt == "target_wind_dir" else metrics.regression(y, p)
     return {**s, "primary": s["rmse"]}
-
-
-def incumbent(mr, name):
-    try:
-        models = mr.get_models(name)
-        if models:
-            return max(models, key=lambda m: m.version).download()
-    except Exception as e:
-        print(f"  no usable incumbent for {name}: {e}")
-    return None
 
 
 def main():
@@ -131,8 +124,6 @@ def main():
     df = data.load()
     train, val, test = data.split(df)
     feats = data.feature_cols(df)
-    tcols = [c for c in df.columns if c.startswith("target_")]
-    lab = df.dropna(subset=tcols).reset_index(drop=True)
 
     mr = None
     if not a.no_registry:
@@ -147,28 +138,66 @@ def main():
         print(f"\n[{tgt}] winner {name} (val {csv_val:.4f})"
               + (f" | overall best on val was {overall}, not deployed" if overall != name else ""))
         folder = build(tgt, name, train, feats)
-        sv = score(folder, lab, val, tgt)
-        st = score(folder, lab, test, tgt, thr=sv.get("threshold"))
+        row = {"time": pd.Timestamp.now(tz=TIMEZONE).tz_localize(None).isoformat(timespec="seconds"), "target": tgt,
+               "candidate": name, "cand_val": np.nan, "cand_test": np.nan,
+               "incumbent_val": np.nan, "action": "local_only"}
+        try:
+            candidate = predict.predict(folder, df)
+            sv = score(candidate, val, tgt)
+            if not np.isfinite(sv["primary"]):
+                raise ValueError("Candidate validation score is not finite")
+            row["cand_val"] = sv["primary"]
+            st = score(candidate, test, tgt, thr=sv.get("threshold"))
+            if mr is not None and not np.isfinite(st["primary"]):
+                raise ValueError("Candidate test score is not finite")
+        except Exception as e:
+            if mr is None:
+                raise
+            print(f"  registry: promotion_skipped (candidate scoring failed: {type(e).__name__})")
+            row["action"] = "promotion_skipped"
+            log.append(row)
+            continue
+
+        row["cand_test"] = st["primary"]
         m = predict.manifest(folder)
         if tgt == "target_rain":
             m["rain_threshold"] = sv["threshold"]
         predict.save(folder, m)
         print(f"  re-scored: val {sv['primary']:.4f} | test {st['primary']:.4f}")
 
-        row = {"time": pd.Timestamp.now(tz=TIMEZONE).tz_localize(None).isoformat(timespec="seconds"), "target": tgt,
-               "candidate": name, "cand_val": sv["primary"], "cand_test": st["primary"],
-               "incumbent_val": np.nan, "action": "local_only"}
         if mr is not None:
             reg_name = "best_" + tgt.removeprefix("target_")
-            inc = incumbent(mr, reg_name)
-            inc_val = np.nan
-            if inc is not None:
-                try:
-                    inc_val = score(inc, lab, val, tgt)["primary"]
-                except Exception as e:
-                    print(f"  incumbent could not be scored ({e}); replacing it")
-            row["incumbent_val"] = inc_val
-            if np.isnan(inc_val) or sv["primary"] < inc_val:
+            inc_val = None
+            cand_val = sv["primary"]
+            stage = "incumbent lookup"
+            try:
+                versions = mr.get_models(reg_name)
+                if not isinstance(versions, list):
+                    raise TypeError("Expected a list of model versions from the registry")
+                if versions:
+                    incumbent = max(versions, key=lambda model: model.version)
+                    stage = "incumbent download"
+                    incumbent_folder = incumbent.download()
+                    if not incumbent_folder:
+                        raise ValueError("Incumbent download returned no model path")
+                    stage = "shared validation scoring"
+                    current = predict.predict(incumbent_folder, df)
+                    shared = candidate.index.intersection(current.index)
+                    common_val = val[val["time"].isin(shared)]
+                    cand_val = score(candidate, common_val, tgt, thr=sv.get("threshold"))["primary"]
+                    inc_val = score(current, common_val, tgt)["primary"]
+                    if not np.isfinite([cand_val, inc_val]).all():
+                        raise ValueError("Shared validation scores must be finite")
+            except Exception as e:
+                print(f"  registry: promotion_skipped ({stage} failed: {type(e).__name__})")
+                row["action"] = "promotion_skipped"
+                log.append(row)
+                continue
+
+            row["cand_val"] = cand_val
+            if inc_val is not None:
+                row["incumbent_val"] = inc_val
+            if inc_val is None or cand_val < inc_val:
                 keys = {f"val_{k}": v for k, v in sv.items() if k != "primary"}
                 keys.update({f"test_{k}": v for k, v in st.items() if k != "primary"})
                 keys = {k: float(v) for k, v in keys.items() if v == v}

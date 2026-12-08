@@ -178,7 +178,7 @@ What makes it feel like a production system rather than a notebook:
 | Step | What happens |
 |------|--------------|
 | **Reindex** | Sort, de-duplicate on `time`, reindex to a strict hourly grid |
-| **Impute** | Time-based interpolation, **max gap of 6 hours** (longer gaps stay empty and the row is dropped). `n_imputed` records how many values were filled per row |
+| **Impute** | Time-based interpolation fills gaps of **up to 6 hours** between observations. Longer gaps and gaps at the edges stay empty. `n_imputed` counts values actually filled per row |
 | **Time features** | `hour`, `day`, `month`, `dayofweek` |
 | **Wind as a circle** | `wind_dir_sin`, `wind_dir_cos`, so the model never sees a 359° → 0° jump |
 | **Rate of change** | 1-hour and 24-hour differences for AQI, temperature, humidity, wind speed, precipitation |
@@ -206,7 +206,7 @@ See [Models & Results](#-models--results) for the details and the numbers.
 
 ### 5. Validation-Gated Model Registry
 
-**What it does:** For each of the 8 targets, the daily training run picks the best *deployable* model on validation, scores the currently registered incumbent **on the same fresh validation set**, and registers the challenger only if it is strictly better. Every decision (`registered`, `kept_incumbent`, `local_only`) is appended to `registry_log` in the Feature Store and `training/results/registry_log.csv`.
+**What it does:** For each of the 8 targets, the daily training run picks the best *deployable* model on validation and scores the candidate and latest registered model on the same available validation hours. It registers the candidate when it scores strictly better or the registry confirms there is no existing version. Lookup, download, and scoring failures are logged as `promotion_skipped` for that target. Decisions are written to `training/results/registry_log.csv` and, for registry-enabled runs, to `registry_log` in the Feature Store.
 
 ### 6. Four LangGraph Agents
 
@@ -798,7 +798,7 @@ Run <code>python -m agents.drift --backtest</code> to see how often the rule wou
 | `aqicn failed` in ingestion logs | Bad token, no station data, or API hiccup | Harmless (ingestion continues). Check `AQICN_TOKEN`; run `find_station.py` to pick a better station |
 | `data drift skipped (run python -m training.reference first?)` | `drift_reference` group is empty | Run a full `python -m training.train --refresh` (it writes the reference) |
 | `model drift waiting for 48 scored forecasts` | Not enough forecast history yet | Normal on a fresh deployment; wait for the ledger to fill |
-| `non-hourly gaps in feature rows` | Missing hours in the last 48 feature rows | Run the hourly workflow again, or backfill the gap |
+| `incomplete hourly input window` | The newest origin lacks a complete LSTM input window | Run the hourly workflow again, or backfill the gap |
 | Drift action is `alert_only` | No `GH_TOKEN` available | Run via the Actions workflow (which passes `GITHUB_TOKEN`) or set `GH_TOKEN` |
 | Drift action is `dispatch_failed` | Token lacks `actions: write`, or wrong repo/branch | Check the workflow permissions and `GITHUB_REPOSITORY` |
 | Report says `template` provider | Both Groq models failed | Check `GROQ_API_KEY` and the Agent Call Log for the error text |

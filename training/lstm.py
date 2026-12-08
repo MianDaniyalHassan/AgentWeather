@@ -11,7 +11,6 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import torch
-from numpy.lib.stride_tricks import sliding_window_view
 from torch import nn
 
 from ingestion.features import TARGET_SRC
@@ -54,25 +53,28 @@ def main():
     train, val, test = data.split(df)
     feats = data.feature_cols(df)
 
-    tcols = [c for c in df.columns if c.startswith("target_")]
-    lab = df.dropna(subset=tcols).reset_index(drop=True)
-    gaps = int(lab["time"].diff().dropna().ne(pd.Timedelta(hours=1)).sum())
-    print(f"labeled rows: {len(lab)} | non-hourly gaps: {gaps}")
-
     # scale features with train statistics only
     mu = train[feats].mean()
     sd = train[feats].std().replace(0, 1)
-    X = ((lab[feats] - mu) / sd).values.astype(np.float32)
+    X = ((df[feats] - mu) / sd).to_numpy(dtype=np.float32, na_value=np.nan)
 
-    # window i ends at row i+SEQ-1, so drop the first SEQ-1 rows of lab
-    W = sliding_window_view(X, SEQ, axis=0).transpose(0, 2, 1)
-    lab = lab.iloc[SEQ - 1 :].reset_index(drop=True)
+    # Labels are required at the forecast origin only. Earlier hours supply features.
+    W, ends = data.hourly_windows(X, df["time"], SEQ)
+    end_rows = df.iloc[ends]
+    tcols = [c for c in df.columns if c.startswith("target_")]
+    labeled = end_rows[tcols].notna().all(axis=1).to_numpy()
+    lab = end_rows.iloc[labeled].reset_index(drop=True)
+    W = W[labeled]
     y, rain = make_targets(lab)
 
     idx = {
         n: lab["time"].isin(p["time"]).values
         for n, p in (("train", train), ("val", val), ("test", test))
     }
+    for name, mask in idx.items():
+        print(f"{name}: {mask.sum()} labeled LSTM windows ({SEQ} consecutive hours)")
+        if not mask.any():
+            raise ValueError(f"No {name} LSTM windows with {SEQ} consecutive hourly inputs")
     y_mu = y[idx["train"]].mean(0)
     y_sd = y[idx["train"]].std(0)
     y_sd[y_sd == 0] = 1
