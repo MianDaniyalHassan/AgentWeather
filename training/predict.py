@@ -46,6 +46,43 @@ def manifest(folder):
     return json.loads((Path(folder) / "manifest.json").read_text())
 
 
+def load_lstm(folder):
+    import torch
+
+    from training.lstm import Net
+
+    folder = Path(folder)
+    meta = json.loads((folder / "lstm_meta.json").read_text())
+    net = Net(len(meta["features"]))
+    net.load_state_dict(torch.load(folder / "lstm.pt", map_location="cpu"))
+    return net.eval(), meta
+
+
+def lstm_windows(df, meta):
+    features = meta["features"]
+    mu = pd.Series(meta["x_mean"], index=features)
+    sd = pd.Series(meta["x_std"], index=features)
+    values = ((df[features] - mu) / sd).to_numpy(dtype=np.float32, na_value=np.nan)
+    return data.hourly_windows(values, df["time"], meta["seq"])
+
+
+def lstm_predictions(net, windows, meta, target):
+    import torch
+
+    with torch.no_grad():
+        out = torch.cat(
+            [net(torch.from_numpy(np.ascontiguousarray(windows[i : i + 2048])))
+             for i in range(0, len(windows), 2048)]
+        ).numpy()
+    if target == "target_rain":
+        return 1 / (1 + np.exp(-out[:, -1]))
+    raw = out[:, :-1] * np.array(meta["y_std"]) + np.array(meta["y_mean"])
+    reg = meta["reg_targets"]
+    if target == "target_wind_dir":
+        return data.xy_to_wind_dir(raw[:, len(reg) : len(reg) + 2])
+    return raw[:, reg.index(target)]
+
+
 def predict(folder, df):
     d = Path(folder)
     m = manifest(d)
@@ -67,35 +104,11 @@ def predict(folder, df):
         return pd.Series(out, index=t)
 
     if kind == "lstm":
-        import torch
-
-        from training.lstm import Net
-
-        meta = json.loads((d / "lstm_meta.json").read_text())
-        feats, seq, reg = meta["features"], meta["seq"], meta["reg_targets"]
-        mu = pd.Series(meta["x_mean"], index=feats)
-        sd = pd.Series(meta["x_std"], index=feats)
-        X = ((df[feats] - mu) / sd).to_numpy(dtype=np.float32, na_value=np.nan)
-        W, ends = data.hourly_windows(X, t, seq)
+        net, meta = load_lstm(d)
+        W, ends = lstm_windows(df, meta)
         if not len(ends):
             return pd.Series(dtype=float, index=t.iloc[ends])
-
-        net = Net(len(feats))
-        net.load_state_dict(torch.load(d / "lstm.pt"))
-        net.eval()
-        with torch.no_grad():
-            out = torch.cat(
-                [net(torch.from_numpy(np.ascontiguousarray(W[i : i + 2048])))
-                 for i in range(0, len(W), 2048)]
-            ).numpy()
-        raw = out[:, :-1] * np.array(meta["y_std"]) + np.array(meta["y_mean"])
-        if tgt == "target_rain":
-            v = 1 / (1 + np.exp(-out[:, -1]))
-        elif tgt == "target_wind_dir":
-            v = data.xy_to_wind_dir(raw[:, len(reg) : len(reg) + 2])
-        else:
-            v = raw[:, reg.index(tgt)]
-        return pd.Series(v, index=t.iloc[ends])
+        return pd.Series(lstm_predictions(net, W, meta, tgt), index=t.iloc[ends])
 
     raise ValueError(f"unknown model kind: {kind}")
 

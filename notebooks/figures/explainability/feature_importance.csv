@@ -1,0 +1,281 @@
+target,model,method,feature,importance,signed_effect,output_unit
+target_aqi,ridge,ridge_standardized_coefficient,us_aqi,39.430262464314495,39.430262464314495,AQI points
+target_aqi,ridge,ridge_standardized_coefficient,temperature_2m,19.763704038647358,19.763704038647358,AQI points
+target_aqi,ridge,ridge_standardized_coefficient,us_aqi_roll_24h,18.947371917352964,-18.947371917352964,AQI points
+target_aqi,ridge,ridge_standardized_coefficient,pm2_5,16.463795898263825,16.463795898263825,AQI points
+target_aqi,ridge,ridge_standardized_coefficient,temperature_2m_roll_6h,11.42770169035617,-11.42770169035617,AQI points
+target_aqi,ridge,ridge_standardized_coefficient,relative_humidity_2m,11.11636277642451,-11.11636277642451,AQI points
+target_aqi,ridge,ridge_standardized_coefficient,temperature_2m_roll_24h,10.791628539528416,-10.791628539528416,AQI points
+target_aqi,ridge,ridge_standardized_coefficient,pm10,8.105690610603531,8.105690610603531,AQI points
+target_aqi,ridge,ridge_standardized_coefficient,us_aqi_diff_24h,6.596253302975495,-6.596253302975495,AQI points
+target_aqi,ridge,ridge_standardized_coefficient,uv_index,5.075825493721858,-5.075825493721858,AQI points
+target_aqi,ridge,ridge_standardized_coefficient,relative_humidity_2m_roll_24h,4.804639191719799,4.804639191719799,AQI points
+target_aqi,ridge,ridge_standardized_coefficient,wind_speed_10m_roll_24h,3.984869960175159,-3.984869960175159,AQI points
+target_aqi,ridge,ridge_standardized_coefficient,us_aqi_roll_6h,3.656234188514377,-3.656234188514377,AQI points
+target_aqi,ridge,ridge_standardized_coefficient,relative_humidity_2m_diff_24h,2.904041295033509,2.904041295033509,AQI points
+target_aqi,ridge,ridge_standardized_coefficient,month,2.522783614339232,2.522783614339232,AQI points
+target_aqi,ridge,ridge_standardized_coefficient,relative_humidity_2m_roll_6h,2.4051120500101875,2.4051120500101875,AQI points
+target_aqi,ridge,ridge_standardized_coefficient,wind_dir_cos,2.0766785115554565,-2.0766785115554565,AQI points
+target_aqi,ridge,ridge_standardized_coefficient,temperature_2m_diff_1h,1.9978227513459759,-1.9978227513459759,AQI points
+target_aqi,ridge,ridge_standardized_coefficient,wind_speed_10m,1.8653816064504558,-1.8653816064504558,AQI points
+target_aqi,ridge,ridge_standardized_coefficient,precipitation_roll_24h,1.7021101941841583,-1.7021101941841583,AQI points
+target_aqi,ridge,ridge_standardized_coefficient,relative_humidity_2m_diff_1h,1.4968674692095083,1.4968674692095083,AQI points
+target_aqi,ridge,ridge_standardized_coefficient,hour,1.4701741818529508,-1.4701741818529508,AQI points
+target_aqi,ridge,ridge_standardized_coefficient,wind_speed_10m_diff_24h,0.9348544497556391,-0.9348544497556391,AQI points
+target_aqi,ridge,ridge_standardized_coefficient,us_aqi_diff_1h,0.6809527937237905,-0.6809527937237905,AQI points
+target_aqi,ridge,ridge_standardized_coefficient,precipitation_roll_6h,0.49866831369716696,0.49866831369716696,AQI points
+target_aqi,ridge,ridge_standardized_coefficient,dayofweek,0.4230172677041566,0.4230172677041566,AQI points
+target_aqi,ridge,ridge_standardized_coefficient,temperature_2m_diff_24h,0.40192169260602856,0.40192169260602856,AQI points
+target_aqi,ridge,ridge_standardized_coefficient,precipitation,0.19864372749555276,-0.19864372749555276,AQI points
+target_aqi,ridge,ridge_standardized_coefficient,precipitation_diff_1h,0.17965164602882566,-0.17965164602882566,AQI points
+target_aqi,ridge,ridge_standardized_coefficient,wind_speed_10m_roll_6h,0.12834957842912703,0.12834957842912703,AQI points
+target_aqi,ridge,ridge_standardized_coefficient,wind_dir_sin,0.10693255960459261,-0.10693255960459261,AQI points
+target_aqi,ridge,ridge_standardized_coefficient,wind_direction_10m,0.08776717421380391,0.08776717421380391,AQI points
+target_aqi,ridge,ridge_standardized_coefficient,precipitation_diff_24h,0.07262174783580633,0.07262174783580633,AQI points
+target_aqi,ridge,ridge_standardized_coefficient,wind_speed_10m_diff_1h,0.06721023467416982,-0.06721023467416982,AQI points
+target_aqi,ridge,ridge_standardized_coefficient,n_imputed,0.0,0.0,AQI points
+target_humidity,ridge,ridge_standardized_coefficient,relative_humidity_2m,15.109638852266608,15.109638852266608,percentage points
+target_humidity,ridge,ridge_standardized_coefficient,relative_humidity_2m_roll_6h,3.576818786654488,3.576818786654488,percentage points
+target_humidity,ridge,ridge_standardized_coefficient,temperature_2m,3.3177137630952047,-3.3177137630952047,percentage points
+target_humidity,ridge,ridge_standardized_coefficient,us_aqi_roll_6h,2.825829055578682,-2.825829055578682,percentage points
+target_humidity,ridge,ridge_standardized_coefficient,us_aqi_roll_24h,2.0694351206482677,2.0694351206482677,percentage points
+target_humidity,ridge,ridge_standardized_coefficient,temperature_2m_roll_24h,2.042304762136728,2.042304762136728,percentage points
+target_humidity,ridge,ridge_standardized_coefficient,uv_index,1.892927588326362,-1.892927588326362,percentage points
+target_humidity,ridge,ridge_standardized_coefficient,relative_humidity_2m_roll_24h,1.700957377958908,1.700957377958908,percentage points
+target_humidity,ridge,ridge_standardized_coefficient,temperature_2m_roll_6h,1.4627908137111598,1.4627908137111598,percentage points
+target_humidity,ridge,ridge_standardized_coefficient,relative_humidity_2m_diff_24h,1.2407500380321324,-1.2407500380321324,percentage points
+target_humidity,ridge,ridge_standardized_coefficient,temperature_2m_diff_24h,1.1340141255213083,1.1340141255213083,percentage points
+target_humidity,ridge,ridge_standardized_coefficient,pm2_5,1.1062989060503656,1.1062989060503656,percentage points
+target_humidity,ridge,ridge_standardized_coefficient,wind_dir_cos,0.9017960312461816,-0.9017960312461816,percentage points
+target_humidity,ridge,ridge_standardized_coefficient,us_aqi,0.6047555039091548,0.6047555039091548,percentage points
+target_humidity,ridge,ridge_standardized_coefficient,wind_speed_10m_roll_6h,0.5446412993868177,-0.5446412993868177,percentage points
+target_humidity,ridge,ridge_standardized_coefficient,wind_speed_10m,0.46702208720105176,0.46702208720105176,percentage points
+target_humidity,ridge,ridge_standardized_coefficient,month,0.422824050070319,0.422824050070319,percentage points
+target_humidity,ridge,ridge_standardized_coefficient,us_aqi_diff_24h,0.3899441811665927,0.3899441811665927,percentage points
+target_humidity,ridge,ridge_standardized_coefficient,precipitation_diff_24h,0.3589081828462277,0.3589081828462277,percentage points
+target_humidity,ridge,ridge_standardized_coefficient,dayofweek,0.35768689804479753,0.35768689804479753,percentage points
+target_humidity,ridge,ridge_standardized_coefficient,us_aqi_diff_1h,0.3505942219268625,-0.3505942219268625,percentage points
+target_humidity,ridge,ridge_standardized_coefficient,precipitation_roll_6h,0.34406593236200705,-0.34406593236200705,percentage points
+target_humidity,ridge,ridge_standardized_coefficient,temperature_2m_diff_1h,0.2659919653367003,0.2659919653367003,percentage points
+target_humidity,ridge,ridge_standardized_coefficient,precipitation,0.25677837355428235,-0.25677837355428235,percentage points
+target_humidity,ridge,ridge_standardized_coefficient,hour,0.24597170461894866,-0.24597170461894866,percentage points
+target_humidity,ridge,ridge_standardized_coefficient,precipitation_roll_24h,0.18201554203343398,0.18201554203343398,percentage points
+target_humidity,ridge,ridge_standardized_coefficient,wind_speed_10m_roll_24h,0.1608218970594024,0.1608218970594024,percentage points
+target_humidity,ridge,ridge_standardized_coefficient,wind_dir_sin,0.16024304393252733,0.16024304393252733,percentage points
+target_humidity,ridge,ridge_standardized_coefficient,wind_speed_10m_diff_24h,0.12180993360932262,0.12180993360932262,percentage points
+target_humidity,ridge,ridge_standardized_coefficient,wind_speed_10m_diff_1h,0.1175516420278836,-0.1175516420278836,percentage points
+target_humidity,ridge,ridge_standardized_coefficient,precipitation_diff_1h,0.043893751842750246,0.043893751842750246,percentage points
+target_humidity,ridge,ridge_standardized_coefficient,relative_humidity_2m_diff_1h,0.03898345271092419,0.03898345271092419,percentage points
+target_humidity,ridge,ridge_standardized_coefficient,pm10,0.03533264842077372,-0.03533264842077372,percentage points
+target_humidity,ridge,ridge_standardized_coefficient,wind_direction_10m,0.009501858369152344,0.009501858369152344,percentage points
+target_humidity,ridge,ridge_standardized_coefficient,n_imputed,0.0,0.0,percentage points
+target_precip,lstm,lstm_window_permutation,relative_humidity_2m_roll_6h,0.04550180401680189,,mm
+target_precip,lstm,lstm_window_permutation,precipitation_roll_24h,0.04358656098789273,,mm
+target_precip,lstm,lstm_window_permutation,hour,0.04002767883539099,,mm
+target_precip,lstm,lstm_window_permutation,relative_humidity_2m,0.03647674930674932,,mm
+target_precip,lstm,lstm_window_permutation,month,0.03277696584999102,,mm
+target_precip,lstm,lstm_window_permutation,uv_index,0.030028689180926205,,mm
+target_precip,lstm,lstm_window_permutation,wind_dir_sin,0.029277440415305347,,mm
+target_precip,lstm,lstm_window_permutation,wind_speed_10m,0.02802297588071125,,mm
+target_precip,lstm,lstm_window_permutation,temperature_2m_diff_24h,0.024888074613675485,,mm
+target_precip,lstm,lstm_window_permutation,temperature_2m,0.023826184093912905,,mm
+target_precip,lstm,lstm_window_permutation,relative_humidity_2m_diff_24h,0.02147353851122839,,mm
+target_precip,lstm,lstm_window_permutation,temperature_2m_roll_6h,0.021162582586462777,,mm
+target_precip,lstm,lstm_window_permutation,relative_humidity_2m_roll_24h,0.02095812548405924,,mm
+target_precip,lstm,lstm_window_permutation,pm10,0.01916316324836907,,mm
+target_precip,lstm,lstm_window_permutation,us_aqi,0.018961818500938754,,mm
+target_precip,lstm,lstm_window_permutation,wind_speed_10m_roll_6h,0.01883153001191249,,mm
+target_precip,lstm,lstm_window_permutation,temperature_2m_roll_24h,0.01430971856784879,,mm
+target_precip,lstm,lstm_window_permutation,temperature_2m_diff_1h,0.013634384829922802,,mm
+target_precip,lstm,lstm_window_permutation,wind_speed_10m_roll_24h,0.01150278906494815,,mm
+target_precip,lstm,lstm_window_permutation,wind_dir_cos,0.010871510287861088,,mm
+target_precip,lstm,lstm_window_permutation,wind_direction_10m,0.010835464075545856,,mm
+target_precip,lstm,lstm_window_permutation,us_aqi_diff_24h,0.010479811297375297,,mm
+target_precip,lstm,lstm_window_permutation,us_aqi_roll_6h,0.010359785233213405,,mm
+target_precip,lstm,lstm_window_permutation,pm2_5,0.010076008261728595,,mm
+target_precip,lstm,lstm_window_permutation,relative_humidity_2m_diff_1h,0.010046073897088482,,mm
+target_precip,lstm,lstm_window_permutation,us_aqi_roll_24h,0.009720500148871403,,mm
+target_precip,lstm,lstm_window_permutation,dayofweek,0.009459113314058907,,mm
+target_precip,lstm,lstm_window_permutation,us_aqi_diff_1h,0.00900198605127528,,mm
+target_precip,lstm,lstm_window_permutation,precipitation,0.007863161731193476,,mm
+target_precip,lstm,lstm_window_permutation,wind_speed_10m_diff_24h,0.007691516927059587,,mm
+target_precip,lstm,lstm_window_permutation,precipitation_roll_6h,0.007301612269109251,,mm
+target_precip,lstm,lstm_window_permutation,wind_speed_10m_diff_1h,0.00724052433798907,,mm
+target_precip,lstm,lstm_window_permutation,precipitation_diff_24h,0.005934778921709123,,mm
+target_precip,lstm,lstm_window_permutation,precipitation_diff_1h,0.004252339515913926,,mm
+target_precip,lstm,lstm_window_permutation,n_imputed,0.0,,mm
+target_rain,lstm,lstm_window_permutation,relative_humidity_2m_roll_6h,0.0254973117262125,,probability (0–1)
+target_rain,lstm,lstm_window_permutation,month,0.02533426322042942,,probability (0–1)
+target_rain,lstm,lstm_window_permutation,relative_humidity_2m,0.022803300991654396,,probability (0–1)
+target_rain,lstm,lstm_window_permutation,wind_speed_10m,0.022661074995994568,,probability (0–1)
+target_rain,lstm,lstm_window_permutation,hour,0.01945642940700054,,probability (0–1)
+target_rain,lstm,lstm_window_permutation,temperature_2m_diff_24h,0.01751554198563099,,probability (0–1)
+target_rain,lstm,lstm_window_permutation,relative_humidity_2m_roll_24h,0.016295479610562325,,probability (0–1)
+target_rain,lstm,lstm_window_permutation,pm10,0.013405625708401203,,probability (0–1)
+target_rain,lstm,lstm_window_permutation,precipitation_roll_24h,0.013370047323405743,,probability (0–1)
+target_rain,lstm,lstm_window_permutation,us_aqi_diff_24h,0.01282458659261465,,probability (0–1)
+target_rain,lstm,lstm_window_permutation,wind_speed_10m_roll_6h,0.012817657552659512,,probability (0–1)
+target_rain,lstm,lstm_window_permutation,temperature_2m,0.0120164193212986,,probability (0–1)
+target_rain,lstm,lstm_window_permutation,wind_dir_sin,0.011818584986031055,,probability (0–1)
+target_rain,lstm,lstm_window_permutation,temperature_2m_roll_24h,0.011141550727188587,,probability (0–1)
+target_rain,lstm,lstm_window_permutation,relative_humidity_2m_diff_24h,0.011050131171941757,,probability (0–1)
+target_rain,lstm,lstm_window_permutation,uv_index,0.009883097372949123,,probability (0–1)
+target_rain,lstm,lstm_window_permutation,wind_speed_10m_roll_24h,0.00960721354931593,,probability (0–1)
+target_rain,lstm,lstm_window_permutation,us_aqi,0.00953070167452097,,probability (0–1)
+target_rain,lstm,lstm_window_permutation,wind_dir_cos,0.008408228866755962,,probability (0–1)
+target_rain,lstm,lstm_window_permutation,temperature_2m_diff_1h,0.008268765173852444,,probability (0–1)
+target_rain,lstm,lstm_window_permutation,temperature_2m_roll_6h,0.007517811376601458,,probability (0–1)
+target_rain,lstm,lstm_window_permutation,precipitation_roll_6h,0.00662575988098979,,probability (0–1)
+target_rain,lstm,lstm_window_permutation,wind_speed_10m_diff_1h,0.006275556981563568,,probability (0–1)
+target_rain,lstm,lstm_window_permutation,us_aqi_roll_24h,0.006091502960771322,,probability (0–1)
+target_rain,lstm,lstm_window_permutation,wind_direction_10m,0.0060810972936451435,,probability (0–1)
+target_rain,lstm,lstm_window_permutation,precipitation,0.005770627874881029,,probability (0–1)
+target_rain,lstm,lstm_window_permutation,relative_humidity_2m_diff_1h,0.005752296652644873,,probability (0–1)
+target_rain,lstm,lstm_window_permutation,dayofweek,0.005484248045831919,,probability (0–1)
+target_rain,lstm,lstm_window_permutation,us_aqi_roll_6h,0.0049386718310415745,,probability (0–1)
+target_rain,lstm,lstm_window_permutation,us_aqi_diff_1h,0.004553898703306913,,probability (0–1)
+target_rain,lstm,lstm_window_permutation,wind_speed_10m_diff_24h,0.004435878247022629,,probability (0–1)
+target_rain,lstm,lstm_window_permutation,pm2_5,0.003363385796546936,,probability (0–1)
+target_rain,lstm,lstm_window_permutation,precipitation_diff_24h,0.0033084081951528788,,probability (0–1)
+target_rain,lstm,lstm_window_permutation,precipitation_diff_1h,0.0030112583190202713,,probability (0–1)
+target_rain,lstm,lstm_window_permutation,n_imputed,0.0,,probability (0–1)
+target_temp,ridge,ridge_standardized_coefficient,temperature_2m,7.749677882504926,7.749677882504926,°C
+target_temp,ridge,ridge_standardized_coefficient,us_aqi_roll_24h,0.6317613709440563,-0.6317613709440563,°C
+target_temp,ridge,ridge_standardized_coefficient,uv_index,0.49954344371181747,0.49954344371181747,°C
+target_temp,ridge,ridge_standardized_coefficient,temperature_2m_roll_24h,0.4377859475504636,0.4377859475504636,°C
+target_temp,ridge,ridge_standardized_coefficient,relative_humidity_2m,0.40557732630339466,0.40557732630339466,°C
+target_temp,ridge,ridge_standardized_coefficient,us_aqi_roll_6h,0.38727430885279207,0.38727430885279207,°C
+target_temp,ridge,ridge_standardized_coefficient,relative_humidity_2m_roll_6h,0.38430870819911606,-0.38430870819911606,°C
+target_temp,ridge,ridge_standardized_coefficient,temperature_2m_diff_24h,0.36180396718598434,-0.36180396718598434,°C
+target_temp,ridge,ridge_standardized_coefficient,temperature_2m_roll_6h,0.2620947888752252,0.2620947888752252,°C
+target_temp,ridge,ridge_standardized_coefficient,wind_speed_10m_roll_24h,0.2206284446742836,-0.2206284446742836,°C
+target_temp,ridge,ridge_standardized_coefficient,wind_dir_cos,0.14618996957239042,0.14618996957239042,°C
+target_temp,ridge,ridge_standardized_coefficient,month,0.14019577911802117,-0.14019577911802117,°C
+target_temp,ridge,ridge_standardized_coefficient,precipitation_roll_6h,0.10172859292971197,0.10172859292971197,°C
+target_temp,ridge,ridge_standardized_coefficient,precipitation,0.08942138953246438,0.08942138953246438,°C
+target_temp,ridge,ridge_standardized_coefficient,us_aqi_diff_1h,0.07994019486995889,0.07994019486995889,°C
+target_temp,ridge,ridge_standardized_coefficient,pm2_5,0.0792729815317356,-0.0792729815317356,°C
+target_temp,ridge,ridge_standardized_coefficient,temperature_2m_diff_1h,0.0744283062348462,-0.0744283062348462,°C
+target_temp,ridge,ridge_standardized_coefficient,hour,0.07123831883042997,0.07123831883042997,°C
+target_temp,ridge,ridge_standardized_coefficient,relative_humidity_2m_roll_24h,0.06363753761538317,0.06363753761538317,°C
+target_temp,ridge,ridge_standardized_coefficient,precipitation_diff_24h,0.05789703639864714,-0.05789703639864714,°C
+target_temp,ridge,ridge_standardized_coefficient,wind_speed_10m,0.05678386685146275,-0.05678386685146275,°C
+target_temp,ridge,ridge_standardized_coefficient,wind_speed_10m_roll_6h,0.04890312963927663,0.04890312963927663,°C
+target_temp,ridge,ridge_standardized_coefficient,wind_speed_10m_diff_24h,0.04471770540941479,-0.04471770540941479,°C
+target_temp,ridge,ridge_standardized_coefficient,dayofweek,0.03591399242514535,-0.03591399242514535,°C
+target_temp,ridge,ridge_standardized_coefficient,relative_humidity_2m_diff_24h,0.030541165612761243,0.030541165612761243,°C
+target_temp,ridge,ridge_standardized_coefficient,precipitation_diff_1h,0.028201051485448676,-0.028201051485448676,°C
+target_temp,ridge,ridge_standardized_coefficient,us_aqi_diff_24h,0.017800873725348228,-0.017800873725348228,°C
+target_temp,ridge,ridge_standardized_coefficient,pm10,0.009488340003204358,0.009488340003204358,°C
+target_temp,ridge,ridge_standardized_coefficient,us_aqi,0.008639094988715472,0.008639094988715472,°C
+target_temp,ridge,ridge_standardized_coefficient,precipitation_roll_24h,0.004444232608513035,-0.004444232608513035,°C
+target_temp,ridge,ridge_standardized_coefficient,wind_speed_10m_diff_1h,0.004433097737749815,0.004433097737749815,°C
+target_temp,ridge,ridge_standardized_coefficient,wind_dir_sin,0.0027942769753739453,0.0027942769753739453,°C
+target_temp,ridge,ridge_standardized_coefficient,wind_direction_10m,0.0017211411418340983,-0.0017211411418340983,°C
+target_temp,ridge,ridge_standardized_coefficient,relative_humidity_2m_diff_1h,0.00045098266640447696,-0.00045098266640447696,°C
+target_temp,ridge,ridge_standardized_coefficient,n_imputed,0.0,0.0,°C
+target_uv,random_forest,tree_shap,uv_index,1.7658539827590554,,UV index units
+target_uv,random_forest,tree_shap,temperature_2m_diff_24h,0.034031354914309975,,UV index units
+target_uv,random_forest,tree_shap,precipitation_roll_24h,0.024787395084701517,,UV index units
+target_uv,random_forest,tree_shap,relative_humidity_2m,0.02333356853193414,,UV index units
+target_uv,random_forest,tree_shap,hour,0.017924661635216648,,UV index units
+target_uv,random_forest,tree_shap,precipitation_roll_6h,0.013993829748523055,,UV index units
+target_uv,random_forest,tree_shap,wind_dir_cos,0.010408576335681704,,UV index units
+target_uv,random_forest,tree_shap,temperature_2m_diff_1h,0.00996513703732518,,UV index units
+target_uv,random_forest,tree_shap,relative_humidity_2m_roll_24h,0.009670421664230993,,UV index units
+target_uv,random_forest,tree_shap,wind_speed_10m_roll_24h,0.008993954343528525,,UV index units
+target_uv,random_forest,tree_shap,wind_speed_10m_diff_1h,0.008413698785336135,,UV index units
+target_uv,random_forest,tree_shap,relative_humidity_2m_roll_6h,0.008374180266707476,,UV index units
+target_uv,random_forest,tree_shap,wind_dir_sin,0.007590485534473633,,UV index units
+target_uv,random_forest,tree_shap,relative_humidity_2m_diff_24h,0.007544665269638885,,UV index units
+target_uv,random_forest,tree_shap,us_aqi_diff_24h,0.007325749099695911,,UV index units
+target_uv,random_forest,tree_shap,us_aqi_roll_6h,0.00695568308802638,,UV index units
+target_uv,random_forest,tree_shap,pm10,0.006715118005007851,,UV index units
+target_uv,random_forest,tree_shap,temperature_2m_roll_24h,0.006456146389404804,,UV index units
+target_uv,random_forest,tree_shap,us_aqi_roll_24h,0.00613311848499403,,UV index units
+target_uv,random_forest,tree_shap,precipitation,0.0061282031050924075,,UV index units
+target_uv,random_forest,tree_shap,relative_humidity_2m_diff_1h,0.005946872948539113,,UV index units
+target_uv,random_forest,tree_shap,wind_direction_10m,0.005575295167949821,,UV index units
+target_uv,random_forest,tree_shap,us_aqi,0.004712671686451437,,UV index units
+target_uv,random_forest,tree_shap,temperature_2m_roll_6h,0.004470147127273824,,UV index units
+target_uv,random_forest,tree_shap,pm2_5,0.00430795570363014,,UV index units
+target_uv,random_forest,tree_shap,wind_speed_10m_diff_24h,0.004166575968155209,,UV index units
+target_uv,random_forest,tree_shap,wind_speed_10m,0.003994535190611734,,UV index units
+target_uv,random_forest,tree_shap,precipitation_diff_24h,0.003935805880936033,,UV index units
+target_uv,random_forest,tree_shap,temperature_2m,0.0039293677297159105,,UV index units
+target_uv,random_forest,tree_shap,precipitation_diff_1h,0.0036649466217434663,,UV index units
+target_uv,random_forest,tree_shap,wind_speed_10m_roll_6h,0.003219297789340894,,UV index units
+target_uv,random_forest,tree_shap,month,0.0025298586388537363,,UV index units
+target_uv,random_forest,tree_shap,dayofweek,0.002284947793271042,,UV index units
+target_uv,random_forest,tree_shap,us_aqi_diff_1h,0.0020477629988325794,,UV index units
+target_uv,random_forest,tree_shap,n_imputed,0.0,,UV index units
+target_wind_dir,lstm,lstm_window_permutation,wind_dir_sin,24.38950534233081,,degrees
+target_wind_dir,lstm,lstm_window_permutation,wind_dir_cos,21.970062102147736,,degrees
+target_wind_dir,lstm,lstm_window_permutation,relative_humidity_2m,17.15930698173252,,degrees
+target_wind_dir,lstm,lstm_window_permutation,uv_index,15.469128260185064,,degrees
+target_wind_dir,lstm,lstm_window_permutation,month,13.292566773024996,,degrees
+target_wind_dir,lstm,lstm_window_permutation,temperature_2m_roll_24h,11.80317026280602,,degrees
+target_wind_dir,lstm,lstm_window_permutation,relative_humidity_2m_roll_6h,9.928142139872117,,degrees
+target_wind_dir,lstm,lstm_window_permutation,wind_speed_10m_roll_6h,9.043987548329499,,degrees
+target_wind_dir,lstm,lstm_window_permutation,temperature_2m_roll_6h,8.567572365931882,,degrees
+target_wind_dir,lstm,lstm_window_permutation,wind_direction_10m,8.233018403961726,,degrees
+target_wind_dir,lstm,lstm_window_permutation,relative_humidity_2m_roll_24h,8.077535691584286,,degrees
+target_wind_dir,lstm,lstm_window_permutation,temperature_2m_diff_1h,7.547707699640323,,degrees
+target_wind_dir,lstm,lstm_window_permutation,hour,6.8986603660708115,,degrees
+target_wind_dir,lstm,lstm_window_permutation,temperature_2m_diff_24h,6.476028343688217,,degrees
+target_wind_dir,lstm,lstm_window_permutation,us_aqi_diff_1h,5.6633741027409785,,degrees
+target_wind_dir,lstm,lstm_window_permutation,relative_humidity_2m_diff_24h,5.1221009485567075,,degrees
+target_wind_dir,lstm,lstm_window_permutation,wind_speed_10m,5.006653203771324,,degrees
+target_wind_dir,lstm,lstm_window_permutation,temperature_2m,4.999828039510782,,degrees
+target_wind_dir,lstm,lstm_window_permutation,us_aqi,4.765356873895603,,degrees
+target_wind_dir,lstm,lstm_window_permutation,pm10,4.4824369339008765,,degrees
+target_wind_dir,lstm,lstm_window_permutation,us_aqi_roll_24h,4.424761792686787,,degrees
+target_wind_dir,lstm,lstm_window_permutation,us_aqi_diff_24h,4.265690578362823,,degrees
+target_wind_dir,lstm,lstm_window_permutation,relative_humidity_2m_diff_1h,4.207601000656763,,degrees
+target_wind_dir,lstm,lstm_window_permutation,pm2_5,4.100237943668681,,degrees
+target_wind_dir,lstm,lstm_window_permutation,us_aqi_roll_6h,3.2039104554271174,,degrees
+target_wind_dir,lstm,lstm_window_permutation,wind_speed_10m_roll_24h,3.141282390551613,,degrees
+target_wind_dir,lstm,lstm_window_permutation,wind_speed_10m_diff_24h,2.7741034286828783,,degrees
+target_wind_dir,lstm,lstm_window_permutation,dayofweek,2.577322984060936,,degrees
+target_wind_dir,lstm,lstm_window_permutation,precipitation_roll_24h,2.4617914395025147,,degrees
+target_wind_dir,lstm,lstm_window_permutation,wind_speed_10m_diff_1h,2.20871648855522,,degrees
+target_wind_dir,lstm,lstm_window_permutation,precipitation_roll_6h,1.7604502877632378,,degrees
+target_wind_dir,lstm,lstm_window_permutation,precipitation_diff_24h,1.7461382726254369,,degrees
+target_wind_dir,lstm,lstm_window_permutation,precipitation_diff_1h,1.1654538527858003,,degrees
+target_wind_dir,lstm,lstm_window_permutation,precipitation,0.9141606779540222,,degrees
+target_wind_dir,lstm,lstm_window_permutation,n_imputed,0.0,,degrees
+target_wind_speed,ridge,ridge_standardized_coefficient,temperature_2m_roll_6h,3.072757790887533,3.072757790887533,km/h
+target_wind_speed,ridge,ridge_standardized_coefficient,temperature_2m,1.6015885795699354,-1.6015885795699354,km/h
+target_wind_speed,ridge,ridge_standardized_coefficient,relative_humidity_2m_roll_6h,1.5136322554564239,1.5136322554564239,km/h
+target_wind_speed,ridge,ridge_standardized_coefficient,wind_speed_10m,1.22745699551687,1.22745699551687,km/h
+target_wind_speed,ridge,ridge_standardized_coefficient,relative_humidity_2m,1.0192346322572776,-1.0192346322572776,km/h
+target_wind_speed,ridge,ridge_standardized_coefficient,temperature_2m_roll_24h,0.9337800655999132,-0.9337800655999132,km/h
+target_wind_speed,ridge,ridge_standardized_coefficient,us_aqi_roll_24h,0.6665869695275324,0.6665869695275324,km/h
+target_wind_speed,ridge,ridge_standardized_coefficient,relative_humidity_2m_roll_24h,0.6488521907901955,-0.6488521907901955,km/h
+target_wind_speed,ridge,ridge_standardized_coefficient,us_aqi_roll_6h,0.6439849920529798,-0.6439849920529798,km/h
+target_wind_speed,ridge,ridge_standardized_coefficient,month,0.5201058068792979,-0.5201058068792979,km/h
+target_wind_speed,ridge,ridge_standardized_coefficient,wind_speed_10m_roll_24h,0.28142285416340596,0.28142285416340596,km/h
+target_wind_speed,ridge,ridge_standardized_coefficient,wind_dir_sin,0.27714936271063284,0.27714936271063284,km/h
+target_wind_speed,ridge,ridge_standardized_coefficient,temperature_2m_diff_24h,0.24445835999010246,0.24445835999010246,km/h
+target_wind_speed,ridge,ridge_standardized_coefficient,wind_speed_10m_diff_24h,0.22844297841694053,-0.22844297841694053,km/h
+target_wind_speed,ridge,ridge_standardized_coefficient,temperature_2m_diff_1h,0.2155092760666127,0.2155092760666127,km/h
+target_wind_speed,ridge,ridge_standardized_coefficient,us_aqi_diff_24h,0.1885440127472066,0.1885440127472066,km/h
+target_wind_speed,ridge,ridge_standardized_coefficient,pm2_5,0.18430457402694947,-0.18430457402694947,km/h
+target_wind_speed,ridge,ridge_standardized_coefficient,wind_speed_10m_roll_6h,0.17077313955518428,0.17077313955518428,km/h
+target_wind_speed,ridge,ridge_standardized_coefficient,dayofweek,0.16892404076192263,-0.16892404076192263,km/h
+target_wind_speed,ridge,ridge_standardized_coefficient,relative_humidity_2m_diff_1h,0.16240158762530077,0.16240158762530077,km/h
+target_wind_speed,ridge,ridge_standardized_coefficient,hour,0.14321205172992943,-0.14321205172992943,km/h
+target_wind_speed,ridge,ridge_standardized_coefficient,wind_speed_10m_diff_1h,0.10821118558060182,-0.10821118558060182,km/h
+target_wind_speed,ridge,ridge_standardized_coefficient,precipitation_roll_6h,0.09679675995027373,0.09679675995027373,km/h
+target_wind_speed,ridge,ridge_standardized_coefficient,us_aqi,0.0696538862193012,0.0696538862193012,km/h
+target_wind_speed,ridge,ridge_standardized_coefficient,precipitation,0.06833092983401304,-0.06833092983401304,km/h
+target_wind_speed,ridge,ridge_standardized_coefficient,relative_humidity_2m_diff_24h,0.06410623633226979,0.06410623633226979,km/h
+target_wind_speed,ridge,ridge_standardized_coefficient,wind_dir_cos,0.04484654750425095,-0.04484654750425095,km/h
+target_wind_speed,ridge,ridge_standardized_coefficient,precipitation_diff_1h,0.030703045334146136,0.030703045334146136,km/h
+target_wind_speed,ridge,ridge_standardized_coefficient,wind_direction_10m,0.019537005202678714,0.019537005202678714,km/h
+target_wind_speed,ridge,ridge_standardized_coefficient,uv_index,0.018209618703311982,-0.018209618703311982,km/h
+target_wind_speed,ridge,ridge_standardized_coefficient,precipitation_roll_24h,0.01781615756977565,0.01781615756977565,km/h
+target_wind_speed,ridge,ridge_standardized_coefficient,precipitation_diff_24h,0.015171684030028327,-0.015171684030028327,km/h
+target_wind_speed,ridge,ridge_standardized_coefficient,pm10,0.010977520232788245,-0.010977520232788245,km/h
+target_wind_speed,ridge,ridge_standardized_coefficient,us_aqi_diff_1h,0.005643193744017118,-0.005643193744017118,km/h
+target_wind_speed,ridge,ridge_standardized_coefficient,n_imputed,0.0,0.0,km/h

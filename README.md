@@ -486,7 +486,9 @@ Deployed model in **bold**. Naive = "the value 24 hours ago".
 
 ### Exploratory data analysis
 
-The EDA notebook ([`notebooks/01_eda.ipynb`](notebooks/01_eda.ipynb)) covers missingness, distributions, seasonality, AQI deep-dive, rain, wind, correlations, outliers and the naive baseline.
+The [EDA notebook](notebooks/01_eda.ipynb) runs offline from the saved feature cache. It documents missingness, distributions, seasonality, outliers and persistence performance for the six metric groups.
+
+Run `python -m training.explain` to reproduce the [saved-model explanations](notebooks/figures/explainability/feature_importance.png) from `training/models/best/`. They cover standardized Ridge coefficients, Tree SHAP for the UV Random Forest, and LSTM window permutation sensitivity. The [model provenance](notebooks/figures/explainability/model_provenance.json) records the local packaging timestamps and artifact hashes. Registry version IDs are unavailable in the local manifests.
 
 <table>
 <tr>

@@ -1,0 +1,127 @@
+{
+  "feature_cache": "training/cache/features.parquet",
+  "feature_cache_sha256": "56d4eeb0d24cf1b7a48d2fb71d9b39a127f7c01d7f950f3aa56f38b47962d991",
+  "cached_rows": 25194,
+  "test_rows": 5034,
+  "test_start_lahore": "2026-04-20T00:00:00",
+  "test_end_lahore": "2026-11-15T17:00:00",
+  "seed": 42,
+  "permutation_repeats": 3,
+  "models": [
+    {
+      "target": "target_aqi",
+      "model": "ridge",
+      "method": "ridge_standardized_coefficient",
+      "local_packaged_at": "2026-12-03T13:33:37+05:00",
+      "hopsworks_registry_version": null,
+      "artifact_folder": "training/models/best/target_aqi",
+      "artifact_sha256": {
+        "manifest.json": "27896086caacfc708cdc03d2c289aa2bb748f70eec7390b888d75ee03919e520",
+        "model.joblib": "467a625b5829669694d1562f606afb2a6fcec7b51d7ea7b18a72fa4504ee7726"
+      },
+      "sampled_test_origins": 256,
+      "max_reconstruction_error": 0.0
+    },
+    {
+      "target": "target_temp",
+      "model": "ridge",
+      "method": "ridge_standardized_coefficient",
+      "local_packaged_at": "2026-12-03T13:33:38+05:00",
+      "hopsworks_registry_version": null,
+      "artifact_folder": "training/models/best/target_temp",
+      "artifact_sha256": {
+        "manifest.json": "9af09d144b6bdd61e17c5ff20de46cb39ee6e1174a3e9d80892c9b532424d76e",
+        "model.joblib": "e83db57eed6cd199d3961fa71c90ffd9e37a24b18e74e2fecf8f4177591e1f5c"
+      },
+      "sampled_test_origins": 256,
+      "max_reconstruction_error": 0.0
+    },
+    {
+      "target": "target_precip",
+      "model": "lstm",
+      "method": "lstm_window_permutation",
+      "local_packaged_at": "2026-12-03T13:33:38+05:00",
+      "hopsworks_registry_version": null,
+      "artifact_folder": "training/models/best/target_precip",
+      "artifact_sha256": {
+        "manifest.json": "dc668e377c48ed04614e33f3ae66237df08f2a49803613889af700b6bb1333bf",
+        "lstm.pt": "60a8d9f4e9aaaa98bcf7de920c8310f9424763b9e654e4f2c8bc6d47c0e61e61",
+        "lstm_meta.json": "ec558acf2ffbe1af3d66fa45280c6def0fba2239d42e09daf0585cb4ff7b8329"
+      },
+      "sampled_test_origins": 256,
+      "max_reconstruction_error": null
+    },
+    {
+      "target": "target_humidity",
+      "model": "ridge",
+      "method": "ridge_standardized_coefficient",
+      "local_packaged_at": "2026-12-03T13:33:49+05:00",
+      "hopsworks_registry_version": null,
+      "artifact_folder": "training/models/best/target_humidity",
+      "artifact_sha256": {
+        "manifest.json": "c48373c1247b7cc4aa927393cb53fbc0d6ae12fa5c7fc3ba0001c332f23cdd13",
+        "model.joblib": "46eaf1598f240faf36a9818e3c828806add34b60b1ca97b18b2559315b83f36a"
+      },
+      "sampled_test_origins": 256,
+      "max_reconstruction_error": 0.0
+    },
+    {
+      "target": "target_uv",
+      "model": "random_forest",
+      "method": "tree_shap",
+      "local_packaged_at": "2026-12-03T13:33:49+05:00",
+      "hopsworks_registry_version": null,
+      "artifact_folder": "training/models/best/target_uv",
+      "artifact_sha256": {
+        "manifest.json": "2c6e0c83e83249201c7c4271fea520345170cbc987cf5760e11675097f00710a",
+        "model.joblib": "ae629065fd9039cff9c6a13795a5fe81a9cc9083e2c1ab2c55737834a5aaa4b8"
+      },
+      "sampled_test_origins": 256,
+      "max_reconstruction_error": 6.004086117172847e-13
+    },
+    {
+      "target": "target_wind_speed",
+      "model": "ridge",
+      "method": "ridge_standardized_coefficient",
+      "local_packaged_at": "2026-12-03T13:34:26+05:00",
+      "hopsworks_registry_version": null,
+      "artifact_folder": "training/models/best/target_wind_speed",
+      "artifact_sha256": {
+        "manifest.json": "e3d26a48a173e6ade28374f7090c8d4b658c5e61bf3b3f717ece3b58ae18a651",
+        "model.joblib": "1a3b3d4333848708022460159899ce97ae52a5173fc583471d888dae28ab6c60"
+      },
+      "sampled_test_origins": 256,
+      "max_reconstruction_error": 0.0
+    },
+    {
+      "target": "target_wind_dir",
+      "model": "lstm",
+      "method": "lstm_window_permutation",
+      "local_packaged_at": "2026-12-03T13:34:26+05:00",
+      "hopsworks_registry_version": null,
+      "artifact_folder": "training/models/best/target_wind_dir",
+      "artifact_sha256": {
+        "manifest.json": "e85316c84ccaf900ae4b7d2262cd23f165069e15258a1c3e374d5594af3b8241",
+        "lstm.pt": "60a8d9f4e9aaaa98bcf7de920c8310f9424763b9e654e4f2c8bc6d47c0e61e61",
+        "lstm_meta.json": "ec558acf2ffbe1af3d66fa45280c6def0fba2239d42e09daf0585cb4ff7b8329"
+      },
+      "sampled_test_origins": 256,
+      "max_reconstruction_error": null
+    },
+    {
+      "target": "target_rain",
+      "model": "lstm",
+      "method": "lstm_window_permutation",
+      "local_packaged_at": "2026-12-03T13:34:29+05:00",
+      "hopsworks_registry_version": null,
+      "artifact_folder": "training/models/best/target_rain",
+      "artifact_sha256": {
+        "manifest.json": "6ff3e4a24a7c5d1530ae53437717ed9eb20ef2056c67a1846351ba1294457a55",
+        "lstm.pt": "60a8d9f4e9aaaa98bcf7de920c8310f9424763b9e654e4f2c8bc6d47c0e61e61",
+        "lstm_meta.json": "ec558acf2ffbe1af3d66fa45280c6def0fba2239d42e09daf0585cb4ff7b8329"
+      },
+      "sampled_test_origins": 256,
+      "max_reconstruction_error": null
+    }
+  ]
+}
