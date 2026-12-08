@@ -6,7 +6,13 @@ def main():
     log = CallLog()
     try:
         out = build(log).invoke({})
-    finally:
+    except BaseException as run_error:
+        try:
+            log.flush()
+        except Exception as log_error:
+            run_error.add_note(f"Agent call log flush also failed: {log_error}")
+        raise
+    else:
         log.flush()
     print(out["forecast"])
     print(out.get("alerts"))

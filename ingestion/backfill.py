@@ -5,7 +5,7 @@ import pandas as pd
 
 from ingestion.features import build_features, feature_columns, impute
 from ingestion.openmeteo import fetch_range
-from ingestion.store import get_feature_group, get_feature_store, get_raw_group, stamp
+from ingestion.store import get_feature_group, get_feature_store, get_raw_group, insert_retry
 
 
 def chunks(start, end, days=90):
@@ -48,8 +48,8 @@ def main():
         return
 
     fs = get_feature_store()
-    get_raw_group(fs).insert(stamp(raw), write_options={"wait_for_job": True})
-    get_feature_group(fs).insert(stamp(df), write_options={"wait_for_job": True})
+    insert_retry(get_raw_group(fs), raw)
+    insert_retry(get_feature_group(fs), df)
     print("inserted")
 
 

@@ -16,6 +16,8 @@ from ingestion.store import (
 )
 from training import predict
 
+PENDING_CALLS = Path(__file__).resolve().parents[1] / "training" / "results" / "pending_agent_calls"
+
 
 def ledger_frame(result, folders):
     rows = []
@@ -91,8 +93,19 @@ class CallLog:
         return response
 
     def flush(self):
-        if not self.rows:
+        """Keep call IDs on disk until Hopsworks confirms the batch."""
+        if self.rows:
+            PENDING_CALLS.mkdir(parents=True, exist_ok=True)
+            batch = PENDING_CALLS / f"{uuid.uuid4().hex}.parquet"
+            temp = batch.with_suffix(".tmp")
+            pd.DataFrame(self.rows).to_parquet(temp, index=False)
+            temp.replace(batch)
+            self.rows.clear()
+
+        pending = sorted(PENDING_CALLS.glob("*.parquet"))
+        if not pending:
             return
-        df = pd.DataFrame(self.rows)
+        df = pd.concat([pd.read_parquet(path) for path in pending], ignore_index=True)
         insert_retry(get_agent_calls_group(get_feature_store()), df)
-        self.rows = []
+        for path in pending:
+            path.unlink(missing_ok=True)

@@ -8,6 +8,10 @@ FG_VERSION = 3
 PRECOMBINE = "ingested_at"
 
 
+class FeatureWriteError(RuntimeError):
+    """A required feature group write could not be confirmed."""
+
+
 @lru_cache(maxsize=1)
 def get_project():
     delay = 10
@@ -33,15 +37,20 @@ def stamp(df):
 
 
 def insert_retry(fg, df, tries=3, delay=20):
-    for i in range(1, tries + 1):
+    """Upsert the same batch until offline materialization succeeds."""
+    if df.empty:
+        raise FeatureWriteError(f"No rows to write to {fg.name}")
+    batch = stamp(df)
+    for attempt in range(1, tries + 1):
         try:
-            fg.insert(stamp(df), write_options={"wait_for_job": False})
-            return True
+            fg.insert(batch, operation="upsert", write_options={"wait_for_job": True})
+            return
         except Exception as e:
-            print(f"insert into {fg.name} failed ({type(e).__name__}) {i}/{tries}")
-            if i < tries:
-                time.sleep(delay * i)
-    return False
+            if attempt == tries:
+                raise FeatureWriteError(f"Write to {fg.name} failed after {tries} attempts") from e
+            wait = delay * attempt
+            print(f"Write to {fg.name} failed ({type(e).__name__}), retrying in {wait}s")
+            time.sleep(wait)
 
 
 def get_feature_group(fs):

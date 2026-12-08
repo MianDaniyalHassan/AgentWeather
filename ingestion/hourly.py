@@ -10,7 +10,7 @@ from ingestion.store import (
     get_feature_group,
     get_feature_store,
     get_raw_group,
-    stamp,
+    insert_retry,
 )
 
 
@@ -48,11 +48,14 @@ def main():
         return
 
     fs = get_feature_store()
-    get_feature_group(fs).insert(stamp(df), write_options={"wait_for_job": True})
-    get_raw_group(fs).insert(stamp(raw), write_options={"wait_for_job": False})
+    insert_retry(get_feature_group(fs), df, tries=4)
+    insert_retry(get_raw_group(fs), raw)
     if aq is not None:
-        get_aqicn_group(fs).insert(stamp(aq), write_options={"wait_for_job": False})
-    print("inserted")
+        try:
+            insert_retry(get_aqicn_group(fs), aq)
+        except Exception as e:
+            print(f"::warning::AQICN side-feed write failed ({type(e).__name__})")
+    print("Weather features and raw observations materialized")
 
 
 if __name__ == "__main__":
