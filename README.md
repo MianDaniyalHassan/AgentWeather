@@ -78,6 +78,12 @@ You will see the 24-hour forecast, any triggered alerts with their per-audience 
 
 >  Prefer to just watch it work? Fork the repo, add the secrets from [Configuration](#%EF%B8%8F-configuration), and enable the three workflows. Ingestion, forecasting, alerting, drift checks and retraining then run on their own.
 
+### Offline dashboard
+
+From the repository root, run `python -m streamlit run dashboard/app.py`. The bundled snapshot contains a forecast from the saved local models, the corresponding rule-based alerts and a template report. Failed LLM calls and drift events are simulated. EDA and model explanations use the saved notebook artifacts. The dashboard needs no Hopsworks credentials or local model files to display this snapshot.
+
+To refresh it from your local cache and saved model folders, run `python -m dashboard.export_snapshot`.
+
 ---
 
 ##  Introduction
@@ -108,8 +114,8 @@ Most forecast products give one number per metric and stop there. They do not te
 | F6 | LangGraph agents: Forecast, Alert, Weather Report, Drift | ✅ Implemented |
 | F7 | Forecast Ledger, Agent Call Log, Drift Log | ✅ Implemented |
 | F8 | GitHub Actions: hourly ingestion, chained agents, daily training | ✅ Implemented |
-| F9 | Streamlit dashboard | 🚧 Planned (`dashboard/` is a placeholder) |
-| F10 | SHAP / LIME explanations | 🚧 Planned |
+| F9 | Streamlit dashboard | ✅ Local offline dashboard |
+| F10 | Model explanations | ✅ Standardized Ridge coefficients, Tree SHAP and LSTM permutation sensitivity |
 
 ### Scope
 
@@ -602,7 +608,7 @@ AgentWeather/
 │   ├── 01_eda.ipynb               #   exploratory analysis
 │   └── figures/                   #   exported plots + naive baseline scores
 │
-├── dashboard/                     # 🖼️ Stage 4 placeholder (planned)
+├── dashboard/                     # Streamlit dashboard and offline snapshot
 ├── config.py                      #   city, coordinates, timezone, env keys, LLM models
 ├── find_station.py                #   find the nearest AQICN station
 ├── check_data.py / check_logs.py / check_hopsworks.py   # diagnostics
@@ -741,7 +747,7 @@ For a fork, add these under **Settings → Secrets and variables → Actions**:
 
 Being upfront about where this stands:
 
-- **The dashboard is not built yet.** `dashboard/` is a placeholder, and `shap` is in the requirements for the planned explainability work, but no SHAP/LIME code exists yet.
+- **The dashboard runs offline.** It displays a saved local forecast and simulated failure and drift events. A live connection and deployment remain open.
 - **UV forecasts do not beat the naive baseline** on the test split (see [results](#-models--results)).
 - **Wind direction is hard.** Errors of 70°+ are only a small improvement over persistence; a circular quantity this noisy at 24 h is intrinsically difficult.
 - **Rain is an imbalanced problem.** Most hours are dry, so precision is low (0.25) even though recall is good (0.70).
@@ -816,13 +822,14 @@ Run <code>python -m agents.drift --backtest</code> to see how often the rule wou
 ##  Roadmap
 
 **Phase 1: Serving layer**
-- [ ] Streamlit dashboard: 24 h forecasts for all metrics, the news-style report, an Agent Activity panel with alerts
-- [ ] Surface drift events, registry decisions and failed LLM calls in the UI
+- [x] Local Streamlit dashboard with 24-hour forecasts, weather report and alerts
+- [x] Offline views for drift events and failed LLM calls
+- [ ] Connect the dashboard to live Hopsworks data, including registry decisions
 - [ ] Deploy on Streamlit Community Cloud or HuggingFace Spaces
 
 **Phase 2: Explainability**
-- [ ] SHAP explanations for the Ridge and Random Forest models
-- [ ] LIME or attribution view for the LSTM
+- [x] Standardized Ridge coefficients and Tree SHAP for the UV Random Forest
+- [x] LSTM window permutation explanations for precipitation, rain and wind direction
 
 **Phase 3: Better forecasts**
 - [ ] Multi-horizon output (e.g. +6 h, +12 h, +24 h) instead of one 24 h point
