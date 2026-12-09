@@ -4,9 +4,11 @@ AgentWeather is a 24-hour forecast for Lahore, Pakistan. It predicts air quality
 
 [Try the dashboard](#quick-start) · [Project status](#project-status) · [Architecture](#system-architecture) · [Models and results](#models--results) · [Configuration](#configuration)
 
+The [hosted dashboard](https://miandaniyalhassan-agentweather-dashboardapp-lknkso.streamlit.app/) reads hourly Open-Meteo inputs published by `hourly-ingestion` and completed model forecasts published by `agents`. The ingestion workflow publishes API inputs even if Hopsworks rejects a write. The next successful ingestion triggers the agents, which load the registered models and publish the forecast, alerts and available drift checks. Until then the dashboard shows the last published model forecast or the bundled archive. The data is cached for up to five minutes when the app reruns.
+
 ## Quick Start
 
-### Try the dashboard offline
+### Run the dashboard locally
 
 If you already have the project dependencies installed, run this from the repository root:
 
@@ -14,7 +16,7 @@ If you already have the project dependencies installed, run this from the reposi
 python -m streamlit run dashboard/app.py
 ```
 
-For a fresh clone, install the dependencies in Step 1 first, then run the command above. The dashboard opens with a saved 24-hour forecast, rule-based alerts, a template weather report, EDA plots and explanations for the saved models. The failed LLM calls and drift events are simulated. The bundled snapshot works without API keys, Hopsworks access or local model files.
+For a fresh clone, install `dashboard/requirements.txt` first, then run the command above. The bundled forecast, EDA and saved-model explanations are available when the public data feeds are unavailable.
 
 With a local feature cache and saved models, you can generate a new snapshot by running `python -m dashboard.export_snapshot`.
 

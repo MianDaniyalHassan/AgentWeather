@@ -1,4 +1,5 @@
 import argparse
+from pathlib import Path
 
 import pandas as pd
 
@@ -27,9 +28,13 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--past-days", type=int, default=RECENT_LOOKBACK_DAYS)
     p.add_argument("--dry-run", action="store_true")
+    p.add_argument("--dashboard-inputs", type=Path)
     a = p.parse_args()
 
     raw, df = build_recent(a.past_days)
+    if a.dashboard_inputs:
+        from dashboard.publish_data import write_inputs
+        write_inputs(a.dashboard_inputs, raw)
 
     aq = None
     try:
