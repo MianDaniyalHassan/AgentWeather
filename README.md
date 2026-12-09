@@ -1,27 +1,26 @@
-<div align="center">
-
 # AgentWeather
 
-**An agentic forecasting system that predicts weather and air quality 24 hours ahead, writes hazard alerts for different audiences, composes a news-style weather report, and watches itself for drift, retraining its own models when the data or the error changes. It runs entirely on GitHub Actions and Hopsworks.**
+AgentWeather is a 24-hour forecast for Lahore, Pakistan. It predicts air quality, temperature, rainfall and rain chance, humidity, UV, wind speed, and wind direction. It also checks for hazards, turns the forecast into a short weather report, and tracks when model performance starts to slip.
 
-<br/>
+[Try the dashboard](#quick-start) · [Project status](#project-status) · [Architecture](#system-architecture) · [Models and results](#models--results) · [Configuration](#configuration)
 
-[Quick Start](#-quick-start) •
-[Introduction](#-introduction) •
-[Architecture](#%EF%B8%8F-system-architecture) •
-[The Agents](#-the-agents) •
-[Models & Results](#-models--results) •
-[Pipelines & CI/CD](#%EF%B8%8F-pipelines--cicd) •
-[Configuration](#%EF%B8%8F-configuration) •
-[FAQ](#-faq)
+## Quick Start
 
-</div>
+### Try the dashboard offline
 
----
+If you already have the project dependencies installed, run this from the repository root:
 
-##  Quick Start
+```bash
+python -m streamlit run dashboard/app.py
+```
 
-Six steps from clone to a full agent run.
+For a fresh clone, install the dependencies in Step 1 first, then run the command above. The dashboard opens with a saved 24-hour forecast, rule-based alerts, a template weather report, EDA plots and explanations for the saved models. The failed LLM calls and drift events are simulated. The bundled snapshot works without API keys, Hopsworks access or local model files.
+
+With a local feature cache and saved models, you can generate a new snapshot by running `python -m dashboard.export_snapshot`.
+
+### Run the full pipeline
+
+Follow these steps to run ingestion, training and forecasting against your Hopsworks project.
 
 ### Step 1 — Clone and install
 
@@ -65,8 +64,10 @@ python -m ingestion.hourly
 
 ```bash
 python -m training.train --refresh          # re-read Hopsworks, train everything, promote winners
-python -m training.train --no-registry      # local run, does not touch the Model Registry
+python -m training.train --no-registry      # train from the local feature cache if present
 ```
+
+The `--no-registry` flag skips registry operations. Training still reads from Hopsworks if the feature cache is missing.
 
 ### Step 6 — Run the agent graph
 
@@ -76,31 +77,35 @@ python -m agents.run
 
 You will see the 24-hour forecast, any triggered alerts with their per-audience text, the weather report (when one is due), and a summary of every drift check.
 
->  Prefer to just watch it work? Fork the repo, add the secrets from [Configuration](#%EF%B8%8F-configuration), and enable the three workflows. Ingestion, forecasting, alerting, drift checks and retraining then run on their own.
+For scheduled runs on a fork, add the [GitHub Actions secrets](#github-actions-secrets) and enable the three workflows.
 
-### Offline dashboard
+## Project Status
 
-From the repository root, run `python -m streamlit run dashboard/app.py`. The bundled snapshot contains a forecast from the saved local models, the corresponding rule-based alerts and a template report. Failed LLM calls and drift events are simulated. EDA and model explanations use the saved notebook artifacts. The dashboard needs no Hopsworks credentials or local model files to display this snapshot.
+The pipeline is implemented, and the dashboard works with a local snapshot. The latest changes were tested locally while access to the project's Hopsworks account was frozen.
 
-To refresh it from your local cache and saved model folders, run `python -m dashboard.export_snapshot`.
+### What passed offline
 
----
+- **Data and writes.** Simulated Hopsworks writes covered successful retries and exhausted retries. Local checks covered the backfill-to-hourly handoff, the six-hour carry-forward limit, look-ahead leakage, and LSTM windows with missing hours.
+- **Model evaluation and promotion.** All-dry windows still receive a Brier score. A better candidate replaces the incumbent only after a comparison on the same validation hours. Lookup, download and scoring failures keep the incumbent.
+- **Agents and drift.** Empty and invalid LLM replies were logged as failures, and the template fallback still produced a report. A fresh graph run restored shared state in the offline test. A simulated ledger confirmed that forecast errors are compared with the validation error of the model version that made the forecast. An unavailable drift log blocked retraining.
+- **EDA and dashboard.** The EDA notebook and saved-model explanations ran offline. All five dashboard views were checked with outbound requests blocked.
 
-##  Introduction
+### What still needs live verification
+
+1. Confirm Hopsworks access and verify that a test write completes and is readable.
+2. Watch three consecutive ingestion and agent runs. For each pair, check that raw and feature timestamps advance, the Forecast Ledger has eight outputs with model versions, and the next agent run restores its saved state. Read alert, report, LLM call and drift rows when the run emits them.
+3. Run training and read back fresh `registry_log` and `drift_reference` rows. Match the write timestamps and Hopsworks materialization results to the training run. An earlier training workflow finished green while both materialization jobs failed.
+4. After the ledger has enough scored forecasts, verify version-aware drift and the retraining cooldown against live data. Rebuild features with the current rules, refresh the benchmark and explanations, and connect the dashboard to live, read-only data before deploying it.
+
+The final project report covers the [brief](<AgentWeather_Project_Brief 4.pdf>), cached benchmark, EDA, saved-model explanations and dashboard. The Canva PDF is stored with the local project materials. For the last recorded live attempts, see [ingestion #204](https://github.com/MianDaniyalHassan/AgentWeather/actions/runs/48140230030), [agent run #181](https://github.com/MianDaniyalHassan/AgentWeather/actions/runs/48141224177) and [training #18](https://github.com/MianDaniyalHassan/AgentWeather/actions/runs/48009272189).
+
+## Introduction
 
 ### Why AgentWeather exists
 
-Lahore regularly sits among the most polluted cities on Earth. In the data this project collected (**25,194 hourly records, January 2024 to November 2026**), the US AQI averaged about **152** ("Unhealthy"), never dropped below **56**, and peaked at **538**. Temperature swings from about 3 °C in winter to over 46 °C in summer. For the people living here, "what will the air and weather be like tomorrow" is a health question, not small talk.
+An AQI number means different things to someone with asthma and someone working outdoors all day. I built AgentWeather to give both readers a forecast and practical guidance. In the cached Lahore data, the median modeled US AQI was 152, and the 95th percentile was 238 across 25,194 hourly records from January 2024 to November 2026.
 
-Most forecast products give one number per metric and stop there. They do not tell a parent, an elderly person with asthma, and a construction worker three different things about the same smoggy morning. They also do not tell you when they have quietly become wrong.
-
-**AgentWeather closes both gaps.** It forecasts, it explains, and it supervises itself:
-
-- It **forecasts** eight targets 24 hours ahead from hourly fused weather and pollution data.
-- It **alerts** using fixed, auditable hazard rules, then asks an LLM to turn each hazard into plain advice for the **general public**, **sensitive groups** and **outdoor workers**.
-- It **reports** with a short news-style weather summary generated from the forecast and the active alerts.
-- It **monitors itself** for data drift and model drift, notifies the team, and dispatches a retraining run when something is genuinely off.
-- It **logs everything** (forecasts, LLM calls, drift checks, registry decisions) to the Feature Store, so every decision can be audited.
+The alert thresholds live in Python, and the language model writes guidance for the general public, sensitive groups and outdoor workers. Forecasts carry model versions so the drift check can compare each forecast with the right validation baseline.
 
 ### Project objectives
 
@@ -119,26 +124,11 @@ Most forecast products give one number per metric and stop there. They do not te
 
 ### Scope
 
-AgentWeather is a **backend forecasting and agent system** for one city at a time. The city is defined by four constants in [`config.py`](config.py): `CITY`, `LAT`, `LON`, `TIMEZONE` (currently Lahore, `Asia/Karachi`). There is no always-on server: every stage is a short-lived Python process started by GitHub Actions, and all state lives in Hopsworks.
+The project forecasts one city at a time. The current settings are Lahore and `Asia/Karachi` in [`config.py`](config.py). GitHub Actions runs the pipeline as scheduled Python jobs, and Hopsworks stores the live data, model versions and state. Streamlit provides a separate local dashboard.
 
 ---
 
-## Problem Statement
-
-Three failures that most small forecasting projects have, and where this one addresses them:
-
-**1. Forecasts nobody can act on.** A raw "AQI 187" means little to most people.
-→ *Addressed by the Alert Agent: rules decide **whether** there is a hazard, the LLM only decides **how to say it**, once per audience.*
-
-**2. Silent model decay.** Models trained once get worse as seasons, sensors and behaviour change, and nobody notices until the damage is done.
-→ *Addressed by the Drift Agent: it compares live features to the training distribution, compares recent forecast error to validation error, and triggers retraining itself.*
-
-**3. Black-box pipelines.** If an LLM writes an alert, you need to know which model, which prompt, how long it took, and whether it failed.
-→ *Addressed by the three logs: **Forecast Ledger**, **Agent Call Log** and **Drift Log**, all stored as Hopsworks feature groups.*
-
----
-
-##  Solution Overview
+## Solution Overview
 
 AgentWeather is four stages wired together by three GitHub Actions workflows:
 
@@ -152,11 +142,11 @@ Open-Meteo + AQICN → Feature Pipeline → Hopsworks Feature Store
                     Forecast Ledger · Alerts · Reports · Drift Log
 ```
 
-What makes it feel like a production system rather than a notebook:
+A few choices shape how the pipeline runs.
 
 - **A strict leakage-safe setup.** Time-based train/val/test split with a **24-hour gap** at each boundary so a target can never overlap the next split, and all scalers fitted on training data only.
 - **Validation-gated promotion.** A freshly trained model replaces the registered one only if it scores better on **today's** validation window (the window moves every day, so old scores are not comparable).
-- **LLM output that can fail safely.** Two Groq models are tried in order, and if both fail a deterministic template is used. The pipeline never breaks because an API did.
+- **LLM output that can fail safely.** The graph tries two Groq models in order and uses a deterministic template if both fail.
 - **Drift detection that was backtested.** The thresholds were calibrated by replaying history (`--backtest`) and by injecting synthetic shifts (`--control`), not guessed.
 - **Retry-wrapped I/O.** Hopsworks login, feature-group inserts and model downloads all retry with backoff, and downloaded model folders are integrity-checked before use.
 
@@ -197,7 +187,7 @@ The newest 24 hours have no target yet, so they are kept for forecasting only. T
 
 **What it does:** Runs the same feature code over history to build the training set. [`ingestion/backfill.py`](ingestion/backfill.py) fetches in **90-day chunks**, de-duplicates, builds features, and inserts into both the raw and feature groups. Its default end date is *Lahore today − 7 days* because the archive lags real time. The default hourly lookback starts one day earlier to cover the handoff.
 
-### 4. A Model Zoo, Honestly Compared
+### 4. Comparing forecast models
 
 **What it does:** Trains five model families on identical splits and compares every one to a naive baseline.
 
@@ -208,7 +198,7 @@ The newest 24 hours have no target yet, so they are kept for forecasting only. T
 | Deep learning | **LSTM** (24-hour window, one multi-head network) | ✅ |
 | Statistical | **SARIMAX** (1,0,1)(1,0,0,24), one per target | Evaluated and reported, **not deployed** |
 
-See [Models & Results](#-models--results) for the details and the numbers.
+See [Models & Results](#models--results) for the details and the numbers.
 
 ### 5. Validation-Gated Model Registry
 
@@ -216,15 +206,15 @@ See [Models & Results](#-models--results) for the details and the numbers.
 
 ### 6. Four LangGraph Agents
 
-One graph, one shared state, four nodes: **Forecast → Alert → (Report) → Drift**. See [The Agents](#-the-agents).
+One graph, one shared state, four nodes: **Forecast → Alert → (Report) → Drift**. See [The Agents](#the-agents).
 
-### 7. Drift Detection That Does Not Cry Wolf
+### 7. Drift checks and retraining
 
-PSI-based data drift with **month-matched** reference distributions (so normal seasonal change is not drift), error-ratio-based model drift, a multi-group confirmation rule, and a 24-hour cooldown. See [Drift Agent](#-drift-agent).
+PSI-based data drift with **month-matched** reference distributions (so normal seasonal change is not drift), error-ratio-based model drift, a multi-group confirmation rule, and a 24-hour cooldown. See [Drift Agent](#drift-agent).
 
-### 8. Full Audit Trail
+### 8. Forecast and agent logs
 
-Seven Hopsworks feature groups store forecasts, alerts, reports, every LLM call, drift checks, registry decisions and drift references. See [Data Model](#-data-model-feature-groups).
+Hopsworks feature groups store forecasts, alerts, reports, LLM calls, drift checks, registry decisions, drift references and shared agent state. See [Data Model](#data-model-feature-groups).
 
 ---
 
@@ -276,7 +266,7 @@ flowchart TB
 
 ### Why serverless?
 
-Nothing here needs to run continuously. Ingestion takes minutes, an agent run takes minutes, and training is a daily batch. GitHub Actions provides the scheduler and the compute, and Hopsworks provides storage, the feature store and the model registry. The result is a system with **no server to patch, restart or pay for**, and every run is visible in the Actions tab.
+Each pipeline job runs on demand or on a schedule. GitHub Actions provides the runners and keeps the run history. Hopsworks stores the data and model registry.
 
 ---
 
@@ -343,7 +333,7 @@ flowchart LR
 | **📰 Weather Report** | Daily at 07:00 local, after any **new** alert, or if no report exists yet today | Writes one 100-130 word news-style report from the forecast and active alerts. |
 | **📉 Drift** | Hourly, last in the graph | Runs data drift and model drift checks, logs every check, and on confirmed drift alerts the team and dispatches retraining. A crash inside this node is caught and logged as `drift_action = "error"`; it never takes down the forecast. |
 
-###  Alert Agent
+### Alert Agent
 
 Hazard detection is **deliberately not done by the LLM**. [`agents/rules.py`](agents/rules.py) holds the thresholds, so alerts are deterministic and auditable. The LLM only writes the wording.
 
@@ -370,7 +360,7 @@ Hazard detection is **deliberately not done by the LLM**. [`agents/rules.py`](ag
 
 The prompt tells the model to use **only the numbers it is given**, so it cannot invent figures.
 
-###  Weather Report Agent
+### Weather Report Agent
 
 The report prompt is written to stop the usual LLM failure modes: it must stay at 100-130 words, plain text, no headings or bullets, use the weekday exactly as given, and **must not add advice, locations, events, cloud cover or sky conditions** that are not in the data. The prompt also says explicitly that this is a *forecast*, not a measurement.
 
@@ -439,6 +429,8 @@ python -m agents.drift --control    # inject +1.0 / +1.5 / +2.0 std shifts and c
 
 ### Data and split
 
+These benchmark scores come from the saved feature snapshot and predate the latest causal imputation and observed-target changes. A fresh evaluation with the current feature rules is pending.
+
 | | |
 |---|---|
 | **Rows** | 25,194 hourly records (2024-01-02 → 2026-11-16 at EDA time), 46 columns, **no gaps and no duplicates** |
@@ -455,7 +447,7 @@ One [`LSTM`](training/lstm.py) serves several targets: a **24-hour window** of a
 
 ### Test results (RMSE, lower is better)
 
-Deployed model in **bold**. Naive = "the value 24 hours ago".
+The model selected on validation is shown in **bold**. The naive baseline repeats the value from 24 hours earlier.
 
 | Target | Naive | Ridge | Random Forest | LSTM | SARIMAX |
 |--------|------:|------:|--------------:|-----:|--------:|
@@ -467,9 +459,9 @@ Deployed model in **bold**. Naive = "the value 24 hours ago".
 | **Wind speed (km/h)** | 4.02 | **3.20** | 3.33 | 3.19 | 3.32 |
 | **Wind direction (°)** | 77.34 | 72.73 | 75.15 | **73.48** | 80.04 |
 
-### What the pipeline actually deploys
+### Models selected in the saved benchmark
 
-| Target | Deployed model | Val RMSE | Test RMSE | Naive test RMSE | Gain vs naive |
+| Target | Selected model | Val RMSE | Test RMSE | Naive test RMSE | Gain vs naive |
 |--------|----------------|---------:|----------:|----------------:|--------------:|
 | AQI | Ridge | 23.89 | 25.27 | 31.03 | **+18.6 %** |
 | Temperature | Ridge | 2.19 | 2.14 | 2.21 | +3.2 % |
@@ -481,7 +473,7 @@ Deployed model in **bold**. Naive = "the value 24 hours ago".
 
 **Rain (probability model, LSTM):** validation Brier **0.041**, test Brier **0.091**, test ROC-AUC **0.77**, and at the tuned 0.05 threshold a test recall of **0.70** (precision 0.25, F1 0.37). The model is deliberately tuned to *catch* rain rather than to be precise about it, which suits an advisory use case.
 
-### Reading these numbers honestly
+### What the results show
 
 - **The big wins are where persistence is weak:** AQI, wind speed and precipitation, where the value 24 hours ago is a poor guide to tomorrow.
 - **Temperature, humidity and UV are strongly daily-cyclic**, so "same hour yesterday" is already hard to beat. The models help a little for temperature and humidity.
@@ -494,7 +486,7 @@ Deployed model in **bold**. Naive = "the value 24 hours ago".
 
 The [EDA notebook](notebooks/01_eda.ipynb) runs offline from the saved feature cache. It documents missingness, distributions, seasonality, outliers and persistence performance for the six metric groups.
 
-Run `python -m training.explain` to reproduce the [saved-model explanations](notebooks/figures/explainability/feature_importance.png) from `training/models/best/`. They cover standardized Ridge coefficients, Tree SHAP for the UV Random Forest, and LSTM window permutation sensitivity. The [model provenance](notebooks/figures/explainability/model_provenance.json) records the local packaging timestamps and artifact hashes. Registry version IDs are unavailable in the local manifests.
+Run `python -m training.explain` to reproduce the [saved-model explanations](notebooks/figures/explainability/feature_importance.png) from `training/models/best/`. They cover standardized Ridge coefficients, Tree SHAP for the UV Random Forest, and LSTM window permutation sensitivity. The [model provenance](notebooks/figures/explainability/model_provenance.json) records the local packaging timestamps and artifact hashes. These explanations cover the eight local packages dated December 3, 2026. Their corresponding Hopsworks registry version IDs are still unverified.
 
 <table>
 <tr>
@@ -619,7 +611,7 @@ AgentWeather/
 
 ---
 
-##  Codebase Tour
+## Codebase Tour
 
 *How to read this repo, in order:*
 
@@ -639,7 +631,7 @@ AgentWeather/
 
 ---
 
-##  Installation
+## Installation
 
 ### Prerequisites
 
@@ -707,7 +699,7 @@ For a fork, add these under **Settings → Secrets and variables → Actions**:
 
 ---
 
-##  Technologies
+## Technologies
 
 | Technology | Why it was chosen | Tradeoffs |
 |------------|-------------------|-----------|
@@ -723,13 +715,13 @@ For a fork, add these under **Settings → Secrets and variables → Actions**:
 
 ---
 
-##  Engineering Decisions
+## Engineering Decisions
 
-**1. Rules decide, LLMs phrase.** Hazard detection lives in plain Python thresholds, never in a prompt. The LLM receives *already triggered* hazards and is told to use only the numbers provided. That keeps alerts reproducible and makes hallucinated figures impossible by construction.
+**1. Rules decide, LLMs phrase.** Hazard detection lives in plain Python thresholds, never in a prompt. The LLM receives *already triggered* hazards and is told to use only the numbers provided. That keeps the hazard decision reproducible. The graph validates the reply format and has a fallback for invalid responses.
 
-**2. Every LLM call can fail, and nothing breaks.** Two models, strict JSON validation, then a deterministic template. The call log records each attempt, so a bad day for the API shows up in the data instead of in an outage.
+**2. Reports have a fallback.** The graph tries two models and validates the JSON. If both attempts fail, it uses a template and records the provider failures in the call log.
 
-**3. Compare against yesterday, not just against another model.** A forecaster that cannot beat "same as 24 hours ago" is worthless. The naive baseline is part of every model comparison, and it can win a slot in the registry if nothing beats it.
+**3. Start with yesterday as the baseline.** Persistence is included in every comparison and can win a registry slot if it has the best validation score.
 
 **4. Promotion is judged on today's validation window.** Because the split moves forward every day, a model's old validation score is not comparable to a new one. The pipeline therefore re-scores the incumbent on the *current* validation set before deciding.
 
@@ -745,10 +737,8 @@ For a fork, add these under **Settings → Secrets and variables → Actions**:
 
 ## Known Limitations
 
-Being upfront about where this stands:
-
 - **The dashboard runs offline.** It displays a saved local forecast and simulated failure and drift events. A live connection and deployment remain open.
-- **UV forecasts do not beat the naive baseline** on the test split (see [results](#-models--results)).
+- **UV forecasts do not beat the naive baseline** on the test split (see [results](#models--results)).
 - **Wind direction is hard.** Errors of 70°+ are only a small improvement over persistence; a circular quantity this noisy at 24 h is intrinsically difficult.
 - **Rain is an imbalanced problem.** Most hours are dry, so precision is low (0.25) even though recall is good (0.70).
 - **One city per deployment.** The coordinates are configurable, but the LLM prompts and report text currently say "Lahore, Pakistan" explicitly (`agents/graph.py`), so a relocated fork should update those strings.
@@ -757,7 +747,7 @@ Being upfront about where this stands:
 
 ---
 
-##  FAQ
+## FAQ
 
 <details>
 <summary><b>Why Open-Meteo instead of OpenWeather?</b></summary>
@@ -803,7 +793,7 @@ Run <code>python -m agents.drift --backtest</code> to see how often the rule wou
 
 ---
 
-##  Troubleshooting
+## Troubleshooting
 
 | Symptom | Likely cause | Fix |
 |---------|--------------|-----|
@@ -819,7 +809,7 @@ Run <code>python -m agents.drift --backtest</code> to see how often the rule wou
 
 ---
 
-##  Roadmap
+## Roadmap
 
 **Phase 1: Serving layer**
 - [x] Local Streamlit dashboard with 24-hour forecasts, weather report and alerts
@@ -844,10 +834,10 @@ Run <code>python -m agents.drift --backtest</code> to see how often the rule wou
 
 ---
 
-##  Contributing
+## Contributing
 
 1. Fork, then branch (`feat/your-feature`).
-2. Read the [Codebase Tour](#-codebase-tour). It takes about 90 minutes to full context.
+2. Read the [Codebase Tour](#codebase-tour). It takes about 90 minutes to full context.
 3. Keep detection rules in `agents/rules.py` and keep LLM calls going through `agents/llm.py`, so they stay logged and fall back safely.
 4. If you change features, remember the hourly job, the backfill and the training pipeline all share `ingestion/features.py`.
 5. **Never commit** API keys or your `.env`.
@@ -861,22 +851,10 @@ MIT License. Free to use, modify and distribute with attribution. See [`LICENSE`
 
 ---
 
-##  Author
+## Author
 
 **Mian Daniyal Hassan**
 
 [github.com/MianDaniyalHassan](https://github.com/MianDaniyalHassan)
 
-Built as part of the **10Pearls SHINE Internship, Cohort 10 (2026)**. The original project brief is included in the repository.
-
----
-
-<div align="center">
-
-*Because "AQI 187" should come with advice, and a forecaster should tell you when it stops being right.*
-
-** AgentWeather: forecasts that explain themselves and watch their own back.**
-
- If this was useful, consider starring the repo!
-
-</div>
+I built AgentWeather as part of the **10Pearls SHINE Internship, Cohort 10 (2026)**.
