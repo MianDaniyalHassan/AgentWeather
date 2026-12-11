@@ -3,6 +3,7 @@ import { Activity, CloudSun, FlaskConical, LayoutDashboard, Trophy } from "lucid
 import Link from "next/link";
 import type { ReactNode } from "react";
 import "./style.css";
+import { ThemeToggle, themeScript } from "./theme-toggle";
 
 export const metadata: Metadata = {
   title: { default: "AgentWeather | Lahore", template: "%s | AgentWeather" },
@@ -11,7 +12,10 @@ export const metadata: Metadata = {
 
 export default function Layout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
       <body>
         <a className="skip" href="#content">Skip to content</a>
         <header className="header">
@@ -23,6 +27,7 @@ export default function Layout({ children }: { children: ReactNode }) {
               <Link href="/models/"><Trophy size={17} aria-hidden="true" /> Models</Link>
               <Link href="/research/"><FlaskConical size={17} aria-hidden="true" /> Research</Link>
             </nav>
+            <ThemeToggle />
           </div>
         </header>
         <main id="content" className="shell">{children}</main>

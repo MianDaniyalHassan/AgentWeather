@@ -161,17 +161,18 @@ export default function Overview() {
             <div className="history-chart" aria-label={metrics[metric].label + " chart"}>
               <ResponsiveContainer width="100%" height="100%" minWidth={0}>
                 <ComposedChart data={chartData} margin={{ top: 20, right: 18, bottom: 6, left: 0 }}>
-                  <CartesianGrid vertical={false} stroke="#dce8e5" strokeDasharray="4 5" />
+                  <CartesianGrid vertical={false} stroke="var(--chart-grid)" strokeDasharray="4 5" />
                   <XAxis dataKey="time" type="number" scale="time" domain={["dataMin", "dataMax"]}
-                    tickFormatter={(value) => shortTime.format(value)} tick={{ fontSize: 11, fill: "#526b68" }}
+                    tickFormatter={(value) => shortTime.format(value)} tick={{ fontSize: 11, fill: "var(--chart-text)" }}
                     minTickGap={28} axisLine={false} tickLine={false} />
-                  <YAxis width={44} tick={{ fontSize: 11, fill: "#526b68" }} axisLine={false} tickLine={false} />
-                  <Tooltip labelFormatter={(value) => typeof value === "number" ? shortTime.format(value) : ""}
+                  <YAxis width={44} tick={{ fontSize: 11, fill: "var(--chart-text)" }} axisLine={false} tickLine={false} />
+                  <Tooltip contentStyle={{ background: "var(--surface)", border: "1px solid var(--line)", color: "var(--ink)", borderRadius: 10 }}
+                    labelFormatter={(value) => typeof value === "number" ? shortTime.format(value) : ""}
                     formatter={(value, name) => [formatMetric(metric, typeof value === "number" ? value : null), name]} />
-                  {latestTime !== null && <ReferenceLine x={latestTime} stroke="#8aa29d" strokeDasharray="3 4" label={{ value: "Now", position: "top", fontSize: 11, fill: "#526b68" }} />}
-                  <Line name="Measured" dataKey="reading" stroke="#087d72" strokeWidth={2.5} dot={false} connectNulls isAnimationActive={false} />
-                  <Line name="Forecast" dataKey="forecast" stroke="#b5561f" strokeWidth={2} strokeDasharray="5 4"
-                    dot={{ r: 3.5, fill: "#b5561f", strokeWidth: 0 }} connectNulls isAnimationActive={false} />
+                  {latestTime !== null && <ReferenceLine x={latestTime} stroke="var(--chart-axis)" strokeDasharray="3 4" label={{ value: "Now", position: "top", fontSize: 11, fill: "var(--chart-text)" }} />}
+                  <Line name="Measured" dataKey="reading" stroke="var(--chart-line)" strokeWidth={2.5} dot={false} connectNulls isAnimationActive={false} />
+                  <Line name="Forecast" dataKey="forecast" stroke="var(--chart-warm)" strokeWidth={2} strokeDasharray="5 4"
+                    dot={{ r: 3.5, fill: "var(--chart-warm)", strokeWidth: 0 }} connectNulls isAnimationActive={false} />
                 </ComposedChart>
               </ResponsiveContainer>
             </div>

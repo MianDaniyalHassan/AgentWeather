@@ -11,14 +11,14 @@ export type StoryTarget = { key: Key; models: ModelScores[]; chosen: string; gai
 export type TrainingRun = { date: string; action: string; count: number };
 
 const familyColor: Record<string, string> = {
-  baseline: "#b8c6c2", statistical: "#5b82c0", "classical ML": "#076c61", "deep learning": "#8a5bb8",
+  baseline: "#b8c6c2", statistical: "#5b82c0", "classical ML": "var(--chart-accent)", "deep learning": "#8a5bb8",
 };
 const actionStyle: Record<string, [string, string]> = {
-  registered: ["#076c61", "Saved to the registry"],
-  promoted: ["#076c61", "New model replaced the old one"],
-  kept_incumbent: ["#2f6fa8", "Retrained, kept the saved models"],
-  promotion_skipped: ["#b5561f", "Registry check skipped"],
-  local_only: ["#9bb8b1", "Trained locally only"],
+  registered: ["var(--chart-accent)", "Saved to the registry"],
+  promoted: ["var(--chart-accent)", "New model replaced the old one"],
+  kept_incumbent: ["var(--chart-blue)", "Retrained, kept the saved models"],
+  promotion_skipped: ["var(--chart-warm)", "Registry check skipped"],
+  local_only: ["var(--chart-bar)", "Trained locally only"],
 };
 const dayFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "Asia/Karachi" });
 const W = 600;
@@ -83,16 +83,16 @@ export function ModelStory({ targets, rain, rainChosen, runs }: {
     <div className="six-facts">
       <Chapter idPrefix="models-fact-" n={1} kicker="Better than guessing" big={`${beat.length} of ${targets.length}`} small="forecasts"
         chart={<svg className="dense" viewBox={`0 0 ${W} ${targets.length * 30 + 34}`} role="img" aria-label="How much smaller each chosen model's error is than repeating yesterday">
-          <line x1={gx(0)} x2={gx(0)} y1="6" y2={targets.length * 30 + 10} stroke="#8aa29d" />
-          <text x={gx(0)} y={targets.length * 30 + 28} textAnchor="middle" fontSize="11" fill="#526865">same as repeating yesterday</text>
+          <line x1={gx(0)} x2={gx(0)} y1="6" y2={targets.length * 30 + 10} stroke="var(--chart-axis)" />
+          <text x={gx(0)} y={targets.length * 30 + 28} textAnchor="middle" fontSize="11" fill="var(--chart-text)">same as repeating yesterday</text>
           {targets.map((t, i) => {
             const g = t.gain ?? 0, y = 10 + i * 30;
             return <g key={t.key}>
-              <text x="122" y={y + 15} textAnchor="end" fontSize="12.5" fill="#142e2c">{metrics[t.key].label}</text>
-              <rect x={Math.min(gx(0), gx(g))} y={y + 3} width={Math.abs(gx(g) - gx(0))} height="18" rx="4" fill={g >= 0 ? "#076c61" : "#c4682d"}>
+              <text x="122" y={y + 15} textAnchor="end" fontSize="12.5" fill="var(--chart-ink)">{metrics[t.key].label}</text>
+              <rect x={Math.min(gx(0), gx(g))} y={y + 3} width={Math.abs(gx(g) - gx(0))} height="18" rx="4" fill={g >= 0 ? "var(--chart-accent)" : "var(--chart-neg)"}>
                 <title>{`${metrics[t.key].label}: ${nameOf(t.chosen)}'s error is ${Math.abs(g).toFixed(1)}% ${g >= 0 ? "smaller" : "larger"} than repeating yesterday`}</title>
               </rect>
-              <text x={g >= 0 ? gx(g) + 6 : gx(g) - 6} y={y + 16} textAnchor={g >= 0 ? "start" : "end"} fontSize="12" fontWeight="700" fill={g >= 0 ? "#0c4d37" : "#8a3f12"}>{(g >= 0 ? "+" : "−") + Math.abs(g).toFixed(1)}%</text>
+              <text x={g >= 0 ? gx(g) + 6 : gx(g) - 6} y={y + 16} textAnchor={g >= 0 ? "start" : "end"} fontSize="12" fontWeight="700" fill={g >= 0 ? "var(--chart-good-text)" : "var(--chart-warm-text)"}>{(g >= 0 ? "+" : "−") + Math.abs(g).toFixed(1)}%</text>
             </g>;
           })}
         </svg>}>
@@ -122,13 +122,13 @@ export function ModelStory({ targets, rain, rainChosen, runs }: {
             {rows.map((m, i) => {
               const y = 6 + i * 34, w = ((W - 260) * (m.test.rmse ?? 0)) / max, chosen = m.model === target.chosen;
               return <g key={m.model}>
-                <text x="150" y={y + 13} textAnchor="end" fontSize="12.5" fontWeight={chosen ? 700 : 400} fill="#142e2c">{nameOf(m.model)}</text>
-                <text x="150" y={y + 27} textAnchor="end" fontSize="10.5" fill="#526865">{modelNames[m.model]?.[1]}</text>
-                <rect x="160" y={y + 6} width={w} height="18" rx="4" fill={chosen ? "#076c61" : m.model === "naive" ? "#d5dfdc" : "#9bb8b1"}
-                  stroke={m.model === "naive" ? "#9db3ae" : "none"} strokeDasharray="4 3">
+                <text x="150" y={y + 13} textAnchor="end" fontSize="12.5" fontWeight={chosen ? 700 : 400} fill="var(--chart-ink)">{nameOf(m.model)}</text>
+                <text x="150" y={y + 27} textAnchor="end" fontSize="10.5" fill="var(--chart-text)">{modelNames[m.model]?.[1]}</text>
+                <rect x="160" y={y + 6} width={w} height="18" rx="4" fill={chosen ? "var(--chart-accent)" : m.model === "naive" ? "var(--chart-base)" : "var(--chart-bar)"}
+                  stroke={m.model === "naive" ? "var(--chart-base-line)" : "none"} strokeDasharray="4 3">
                   <title>{`${nameOf(m.model)}: typical error ${withUnit((m.test.rmse ?? 0).toFixed(2), unit)}`}</title>
                 </rect>
-                <text x={166 + w} y={y + 20} fontSize="12" fontWeight={chosen ? 700 : 400} fill="#142e2c">{withUnit((m.test.rmse ?? 0).toFixed(2), unit)}{chosen ? "  ← chosen" : ""}</text>
+                <text x={166 + w} y={y + 20} fontSize="12" fontWeight={chosen ? 700 : 400} fill="var(--chart-ink)">{withUnit((m.test.rmse ?? 0).toFixed(2), unit)}{chosen ? "  ← chosen" : ""}</text>
               </g>;
             })}
           </svg>
@@ -144,16 +144,16 @@ export function ModelStory({ targets, rain, rainChosen, runs }: {
             {rainTest.map((r, i) => {
               const y = 6 + i * 52, chosen = r.model === rainChosen;
               return <g key={r.model}>
-                <text x="150" y={y + 14} textAnchor="end" fontSize="12.5" fontWeight={chosen ? 700 : 400} fill="#142e2c">{nameOf(r.model)}</text>
-                {chosen && <text x="150" y={y + 28} textAnchor="end" fontSize="10.5" fill="#0c4d37">chosen</text>}
-                <rect x="160" y={y + 3} width={(W - 230) * (r.recall ?? 0)} height="16" rx="4" fill="#2f6fa8"><title>{`${nameOf(r.model)}: caught ${pct(r.recall)} of rainy hours`}</title></rect>
-                <text x={166 + (W - 230) * (r.recall ?? 0)} y={y + 15} fontSize="11.5" fill="#142e2c">{pct(r.recall)} caught</text>
-                <rect x="160" y={y + 23} width={(W - 230) * (r.precision ?? 0)} height="16" rx="4" fill="#8fb3d3"><title>{`${nameOf(r.model)}: right ${pct(r.precision)} of the time it said rain`}</title></rect>
-                <text x={166 + (W - 230) * (r.precision ?? 0)} y={y + 35} fontSize="11.5" fill="#142e2c">{pct(r.precision)} right</text>
+                <text x="150" y={y + 14} textAnchor="end" fontSize="12.5" fontWeight={chosen ? 700 : 400} fill="var(--chart-ink)">{nameOf(r.model)}</text>
+                {chosen && <text x="150" y={y + 28} textAnchor="end" fontSize="10.5" fill="var(--chart-good-text)">chosen</text>}
+                <rect x="160" y={y + 3} width={(W - 230) * (r.recall ?? 0)} height="16" rx="4" fill="var(--chart-blue)"><title>{`${nameOf(r.model)}: caught ${pct(r.recall)} of rainy hours`}</title></rect>
+                <text x={166 + (W - 230) * (r.recall ?? 0)} y={y + 15} fontSize="11.5" fill="var(--chart-ink)">{pct(r.recall)} caught</text>
+                <rect x="160" y={y + 23} width={(W - 230) * (r.precision ?? 0)} height="16" rx="4" fill="var(--chart-blue-soft)"><title>{`${nameOf(r.model)}: right ${pct(r.precision)} of the time it said rain`}</title></rect>
+                <text x={166 + (W - 230) * (r.precision ?? 0)} y={y + 35} fontSize="11.5" fill="var(--chart-ink)">{pct(r.precision)} right</text>
               </g>;
             })}
           </svg>
-          <ul className="band-legend"><li><i style={{ background: "#2f6fa8" }} />Rainy hours caught</li><li><i style={{ background: "#8fb3d3" }} />Right when it says rain</li></ul>
+          <ul className="band-legend"><li><i style={{ background: "var(--chart-blue)" }} />Rainy hours caught</li><li><i style={{ background: "var(--chart-blue-soft)" }} />Right when it says rain</li></ul>
         </>}>
         by {nameOf(rainChosen)}, the chosen rain model. When it says rain, it is right {pct(chosenRain?.precision)} of the time:
         rain is rare, so some false alarms are the price of not missing showers.
@@ -163,12 +163,12 @@ export function ModelStory({ targets, rain, rainChosen, runs }: {
         small={last ? (last.action === "kept_incumbent" ? `of ${last.count} models kept` : last.action === "registered" || last.action === "promoted" ? "models saved" : "models") : undefined}
         chart={<>
           <svg className="dense" viewBox={`0 0 ${W} 120`} role="img" aria-label="Training runs over time">
-            <line x1="30" x2={W - 30} y1="56" y2="56" stroke="#d9e5df" strokeWidth="3" strokeLinecap="round" />
+            <line x1="30" x2={W - 30} y1="56" y2="56" stroke="var(--chart-grid)" strokeWidth="3" strokeLinecap="round" />
             {runs.map((r, i) => <g key={r.date + i}>
-              <circle cx={tx(times[i])} cy="56" r="9" fill={actionStyle[r.action]?.[0] ?? "#9bb8b1"} stroke="#fff" strokeWidth="2">
+              <circle cx={tx(times[i])} cy="56" r="9" fill={actionStyle[r.action]?.[0] ?? "var(--chart-bar)"} stroke="var(--chart-gap)" strokeWidth="2">
                 <title>{`${dayFormat.format(times[i])}: ${r.count} models · ${actionStyle[r.action]?.[1] ?? r.action}`}</title>
               </circle>
-              <text x={tx(times[i])} y={i % 2 ? 92 : 30} textAnchor="middle" fontSize="11" fill="#526865">{dayFormat.format(times[i])}</text>
+              <text x={tx(times[i])} y={i % 2 ? 92 : 30} textAnchor="middle" fontSize="11" fill="var(--chart-text)">{dayFormat.format(times[i])}</text>
             </g>)}
           </svg>
           <ul className="band-legend">{Object.entries(actionStyle).filter(([a]) => runs.some((r) => r.action === a)).map(([a, [color, label]]) => <li key={a}><i style={{ background: color, borderRadius: "50%" }} />{label}</li>)}</ul>

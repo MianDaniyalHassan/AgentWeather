@@ -191,3 +191,20 @@ test("models page compares every model and switches scores", async ({ page }) =>
   await expect(page.getByText(/retraining found no model that beat the saved ones/)).toBeVisible();
   expect(await page.locator("body").evaluate((body) => body.scrollWidth <= window.innerWidth)).toBe(true);
 });
+
+test("theme follows the system setting and the toggle remembers a choice", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await mockFeeds(page, inputs);
+  await page.goto("/");
+  const html = page.locator("html");
+  await expect(html).toHaveAttribute("data-theme", "dark");
+  await page.getByRole("button", { name: "Switch to light mode" }).click();
+  await expect(html).toHaveAttribute("data-theme", "light");
+  await page.reload();
+  await expect(html).toHaveAttribute("data-theme", "light");
+  await expect(page.getByRole("button", { name: "Switch to dark mode" })).toBeVisible();
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await expect(html).toHaveAttribute("data-theme", "light");
+});
