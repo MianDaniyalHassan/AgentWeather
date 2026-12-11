@@ -176,7 +176,11 @@ test("models page compares every model and switches scores", async ({ page }) =>
   await page.goto("/");
   await page.getByRole("link", { name: "Models" }).click();
   await expect(page.getByRole("heading", { name: "Model comparison" })).toBeVisible();
-  await expect(page.getByText("6 of 7", { exact: true })).toBeVisible();
+  await expect(page.locator("#models-fact-1")).toContainText("6 of 7");
+  await expect(page.locator("#models-fact-3")).toContainText("18.6%");
+  await page.getByRole("group", { name: "Forecast to compare" }).getByRole("button", { name: "Wind speed" }).click();
+  await expect(page.locator("#models-fact-3")).toContainText("20.5%");
+  await expect(page.locator("#models-fact-4")).toContainText("70%");
   const aqi = page.locator(".score-table tbody tr").filter({ hasText: "Air quality" });
   await expect(aqi.locator("td.best")).toContainText("24.52 AQI");
   await expect(aqi.locator("td.chosen")).toContainText("25.27 AQI");
@@ -184,7 +188,6 @@ test("models page compares every model and switches scores", async ({ page }) =>
   await expect(aqi.locator("td.best")).toContainText("0.536");
   await page.getByRole("button", { name: "Validation data (used to choose)" }).click();
   await expect(aqi.locator("td.best")).toContainText("0.849");
-  await expect(page.locator(".model-card")).toHaveCount(7);
-  await expect(page.getByText(/were retrained\. None beat the saved models/)).toBeVisible();
+  await expect(page.getByText(/retraining found no model that beat the saved ones/)).toBeVisible();
   expect(await page.locator("body").evaluate((body) => body.scrollWidth <= window.innerWidth)).toBe(true);
 });

@@ -11,34 +11,34 @@ const trendReadings = ["aqi", "temp", "humidity"] as const;
 const W = 600;
 const dateFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
-function Pills<T extends string>({ options, value: current, onPick, label }: {
-  options: readonly T[]; value: T; onPick: (v: T) => void; label: string;
+export function Pills<T extends string>({ options, value: current, onPick, label, names }: {
+  options: readonly T[]; value: T; onPick: (v: T) => void; label: string; names?: Partial<Record<T, string>>;
 }) {
   return (
     <div className="pills" role="group" aria-label={label}>
       {options.map((o) => (
-        <button key={o} type="button" aria-pressed={o === current} onClick={() => onPick(o)}>{readingLabel[o as Reading]}</button>
+        <button key={o} type="button" aria-pressed={o === current} onClick={() => onPick(o)}>{names?.[o] ?? readingLabel[o as Reading] ?? o}</button>
       ))}
     </div>
   );
 }
 
-function Axis({ grid, left, right }: { grid: { y: number; label: string }[]; left: number; right: number }) {
+export function Axis({ grid, left, right }: { grid: { y: number; label: string }[]; left: number; right: number }) {
   return <>{grid.map((g) => <g key={g.y}>
     <line x1={left} x2={right} y1={g.y} y2={g.y} stroke="#dce8e5" strokeDasharray="4 5" />
     <text x={left - 6} y={g.y + 4} textAnchor="end" fontSize="11" fill="#526865">{g.label}</text>
   </g>)}</>;
 }
 
-function Chapter({ n, kicker, big, small, children, chart, reverse, tone = "teal" }: {
+export function Chapter({ n, kicker, big, small, children, chart, reverse, tone = "teal", idPrefix = "fact-" }: {
   n: number; kicker: string; big: string; small?: string; children: ReactNode; chart: ReactNode;
-  reverse?: boolean; tone?: "teal" | "red" | "blue";
+  reverse?: boolean; tone?: "teal" | "red" | "blue"; idPrefix?: string;
 }) {
   return (
-    <section className={"chapter" + (reverse ? " reverse" : "")} aria-labelledby={"fact-" + n}>
+    <section className={"chapter" + (reverse ? " reverse" : "")} aria-labelledby={idPrefix + n}>
       <div className="chapter-text">
         <span className={"kicker kicker-" + tone}>{n} · {kicker}</span>
-        <p className="big" id={"fact-" + n}>{big}{small && <small> {small}</small>}</p>
+        <p className="big" id={idPrefix + n}>{big}{small && <small> {small}</small>}</p>
         <p className="chapter-sentence">{children}</p>
       </div>
       <div className="chapter-chart">{chart}</div>
