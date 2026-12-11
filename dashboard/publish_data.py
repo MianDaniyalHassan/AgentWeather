@@ -1,6 +1,9 @@
 """Build the small public datasets consumed by the Streamlit app."""
 
 import json
+import os
+
+import requests
 
 from config import CITY, TIMEZONE
 from ingestion.features import TARGET_SRC
@@ -21,6 +24,41 @@ def write_inputs(path, raw):
         "timezone": TIMEZONE,
         "history": input_history(raw),
     }, allow_nan=False), encoding="utf-8")
+
+
+REPO = os.getenv("GITHUB_REPOSITORY", "MianDaniyalHassan/AgentWeather")
+PUBLISHED_FORECAST = f"https://raw.githubusercontent.com/{REPO}/dashboard-forecast/latest.json"
+KEEP_FORECASTS = 72  # three days of hourly runs
+
+
+def forecast_entry(payload):
+    """The part of a published forecast that the dashboard keeps as history."""
+    return {
+        "origin_time": payload["origin_time"],
+        "target_time": payload["target_time"],
+        "forecast": payload["forecast"],
+        "alerts": [{"metric": a["metric"], "level": a["level"]} for a in payload.get("alerts", [])],
+    }
+
+
+def previous_forecasts(origin):
+    """Earlier runs, read back from the currently published file.
+
+    The history travels inside latest.json, so the dashboard still has the last
+    forecasts when new runs stop (for example while Hopsworks rejects writes).
+    """
+    try:
+        response = requests.get(PUBLISHED_FORECAST, timeout=20)
+        if response.status_code == 404:
+            return []
+        response.raise_for_status()
+        published = response.json()
+        entries = published.get("previous_forecasts", []) + [forecast_entry(published)]
+    except Exception as e:
+        print(f"previous forecasts unavailable ({type(e).__name__}); starting a new history")
+        return []
+    by_origin = {e["origin_time"]: e for e in entries if e["origin_time"] < origin}
+    return [by_origin[k] for k in sorted(by_origin)][-KEEP_FORECASTS:]
 
 
 def write_forecast(path, result, calls):
@@ -53,5 +91,6 @@ def write_forecast(path, result, calls):
             for row in result.get("drift", [])
         ],
         "drift_action": result.get("drift_action"),
+        "previous_forecasts": previous_forecasts(origin.isoformat()),
     }
     path.write_text(json.dumps(payload, allow_nan=False), encoding="utf-8")
