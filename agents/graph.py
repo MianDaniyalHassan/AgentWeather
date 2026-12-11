@@ -43,6 +43,39 @@ def compass(deg):
     return names[int((deg + 22.5) // 45) % 8]
 
 
+COMPASS_WORDS = {
+    "N": "north", "NE": "north-east", "E": "east", "SE": "south-east",
+    "S": "south", "SW": "south-west", "W": "west", "NW": "north-west",
+}
+AQI_BANDS = [
+    (50, "good"), (100, "moderate"), (150, "unhealthy for sensitive groups"),
+    (200, "unhealthy"), (300, "very unhealthy"),
+]
+UNITS = {"temp": " °C", "precip": " mm", "humidity": "%", "wind_speed": " km/h"}
+
+
+def aqi_band(aqi):
+    for limit, name in AQI_BANDS:
+        if round(aqi) <= limit:
+            return name
+    return "hazardous"
+
+
+def friendly_time(t):
+    hour = t.hour % 12 or 12
+    return f"{t:%A} {t.day} {t:%B}, {hour} {'am' if t.hour < 12 else 'pm'}"
+
+
+def format_value(metric, value):
+    if metric == "aqi":
+        return f"{value:.0f}"
+    if metric == "rain":
+        return f"{value * 100:.0f}% chance"
+    if metric == "humidity":
+        return f"{value:.0f}%"
+    return f"{value:.1f}{UNITS.get(metric, '')}"
+
+
 def readable(result):
     f = result["forecast"]
     t = result["target_time"]
@@ -53,7 +86,7 @@ def readable(result):
             f"Humidity: {f['target_humidity']:.0f} percent",
             f"Wind: {f['target_wind_speed']:.1f} km/h from the {compass(f['target_wind_dir'])}",
             f"UV index: {f['target_uv']:.1f}",
-            f"Air quality index (AQI): {f['target_aqi']:.1f}",
+            f"Air quality index (AQI): {f['target_aqi']:.0f} ({aqi_band(f['target_aqi'])})",
             f"Precipitation: {f['target_precip']:.1f} mm",
             f"Chance of rain: {f['target_rain'] * 100:.0f} percent",
         ]
@@ -62,7 +95,8 @@ def readable(result):
 
 def readable_alerts(alerts):
     return [
-        {**a, "metric": LABELS.get(a["metric"], a["metric"]), "forecast_value": round(a["forecast_value"], 1)}
+        {**a, "metric": LABELS.get(a["metric"], a["metric"]),
+         "forecast_value": round(a["forecast_value"]) if a["metric"] == "aqi" else round(a["forecast_value"], 1)}
         for a in alerts
     ]
 
@@ -82,12 +116,13 @@ def alert_prompt(result, alerts):
 
 def alert_template(alerts):
     s = "; ".join(
-        f"{LABELS.get(a['metric'], a['metric'])} {a['forecast_value']:.1f} ({a['level']})" for a in alerts
+        f"{LABELS.get(a['metric'], a['metric'])} {format_value(a['metric'], a['forecast_value'])} ({a['level']})"
+        for a in alerts
     )
     return {
-        "public": f"Hazard forecast for the next 24 hours: {s}. Limit time outdoors where possible.",
-        "sensitive": f"Hazard forecast for the next 24 hours: {s}. Children, the elderly and people with heart or lung conditions should stay indoors and keep medication close.",
-        "workers": f"Hazard forecast for the next 24 hours: {s}. Outdoor workers should shorten shifts, take regular breaks and use protective gear.",
+        "public": f"Warning for the next 24 hours: {s}. Spend less time outdoors where you can.",
+        "sensitive": f"Warning for the next 24 hours: {s}. Children, older people and anyone with heart or lung conditions should stay indoors and keep their medicine close.",
+        "workers": f"Warning for the next 24 hours: {s}. Outdoor workers should take shorter shifts, rest often and wear protective gear.",
     }
 
 
@@ -108,17 +143,21 @@ def report_prompt(result, alerts):
 
 
 def report_template(result, alerts):
+    """Plain-language report used when both LLM providers fail."""
     f = result["forecast"]
+    wind = f["target_wind_speed"]
+    strength = "light" if wind < 12 else "moderate" if wind < 29 else "strong" if wind < 50 else "very strong"
+    rain = (f"Rain is expected, about {f['target_precip']:.1f} mm ({f['target_rain'] * 100:.0f}% chance)"
+            if result["rain_expected"] else f"No rain is expected ({f['target_rain'] * 100:.0f}% chance)")
     text = (
-        f"Lahore forecast for {result['target_time']:%d %b %H:%M}: "
-        f"temperature {f['target_temp']:.1f} C, humidity {f['target_humidity']:.0f}%, "
-        f"wind {f['target_wind_speed']:.1f} km/h from the {compass(f['target_wind_dir'])}, "
-        f"UV index {f['target_uv']:.1f}, AQI {f['target_aqi']:.1f}, "
-        f"precipitation {f['target_precip']:.2f} mm "
-        f"({'rain expected' if result['rain_expected'] else 'no rain expected'})."
+        f"Lahore forecast for {friendly_time(result['target_time'])}. "
+        f"Expect {f['target_temp']:.1f} °C with {f['target_humidity']:.0f}% humidity and a {strength} wind of "
+        f"{wind:.1f} km/h from the {COMPASS_WORDS[compass(f['target_wind_dir'])]}. "
+        f"Air quality is forecast at AQI {f['target_aqi']:.0f}, which is {aqi_band(f['target_aqi'])}. "
+        f"{rain}, and the UV index will be {f['target_uv']:.1f}."
     )
     if alerts:
-        text += " Active alerts: " + "; ".join(f"{LABELS.get(a['metric'], a['metric'])} ({a['level']})" for a in alerts) + "."
+        text += " Warnings: " + "; ".join(f"{LABELS.get(a['metric'], a['metric'])} ({a['level']})" for a in alerts) + "."
     return text
 
 
