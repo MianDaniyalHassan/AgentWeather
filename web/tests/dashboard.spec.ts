@@ -126,6 +126,7 @@ test("stale input, stale forecast and research remain readable", async ({ page }
   await expect(page.getByText(/Chosen: Ridge\. Its error is 18\.6% smaller than repeating yesterday/)).toBeVisible();
   await expect(page.locator(".model-card")).toHaveCount(8);
   const figure = page.getByRole("img", { name: "A normal day chart for Lahore" });
+  await figure.scrollIntoViewIfNeeded(); // charts load lazily, when they scroll into view
   await expect.poll(() => figure.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
   await page.getByText("Air quality · Ridge", { exact: true }).click();
   await expect(page.locator("details[open] .bar-name").filter({ hasText: "Air quality now" }).first()).toBeVisible();
