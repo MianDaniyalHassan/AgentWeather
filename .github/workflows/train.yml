@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   train:
@@ -28,3 +28,40 @@ jobs:
       - run: pip install torch==2.13.0 --index-url https://download.pytorch.org/whl/cpu
       - run: pip install -r requirements.txt
       - run: python -m training.train --refresh
+
+      # Summary numbers for the Research page, from the features training just read.
+      - name: Update Research page numbers
+        continue-on-error: true
+        run: python -m training.eda_stats
+
+      # Commit the new scores, registry decisions and Research numbers so the
+      # dashboard's Models and Research pages are rebuilt with them. Pushes made with GITHUB_TOKEN do not start
+      # other workflows; Vercel rebuilds the site from the new main commit.
+      - name: Save training results to the repository
+        if: success() && github.ref_name == github.event.repository.default_branch
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          saved="$RUNNER_TEMP/results"
+          mkdir -p "$saved"
+          cp training/results/*.csv training/results/*.json "$saved/"
+          for attempt in 1 2 3; do
+            git fetch --no-tags --depth 1 origin "$BRANCH"
+            git switch --detach --force FETCH_HEAD
+            cp "$saved"/* training/results/
+            git add -f training/results/*.csv training/results/*.json
+            if git diff --cached --quiet; then
+              echo "Training results did not change."
+              exit 0
+            fi
+            git -c user.name='github-actions[bot]' \
+                -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+                commit -m "Update saved training results"
+            if git push origin "HEAD:refs/heads/$BRANCH"; then
+              exit 0
+            fi
+            echo "Push was rejected (main moved), retrying ($attempt/3)"
+            sleep $((attempt * 10))
+          done
+          exit 1
