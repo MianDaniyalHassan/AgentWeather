@@ -122,11 +122,13 @@ test("stale input, stale forecast and research remain readable", async ({ page }
   await expect(page.getByText(/Old forecast · made \d+ hours ago/)).toBeVisible();
   await expect(page.getByText(/New weather readings have also stopped/)).toBeVisible();
   await page.getByRole("link", { name: "Research" }).click();
-  await expect(page.getByRole("heading", { name: "24-hour persistence baseline" })).toBeVisible();
-  const figure = page.getByRole("img", { name: "Average by hour chart for Lahore" });
+  await expect(page.getByRole("heading", { name: "Which model forecasts best?" })).toBeVisible();
+  await expect(page.getByText(/Chosen: Ridge\. Its error is 18\.6% smaller than repeating yesterday/)).toBeVisible();
+  await expect(page.locator(".model-card")).toHaveCount(8);
+  const figure = page.getByRole("img", { name: "A normal day chart for Lahore" });
   await expect.poll(() => figure.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
-  await page.getByText("Air quality · Standardized Ridge coefficients").click();
-  await expect(page.getByText("us_aqi", { exact: true })).toBeVisible();
+  await page.getByText("Air quality · Ridge", { exact: true }).click();
+  await expect(page.locator("details[open] .bar-name").filter({ hasText: "Air quality now" }).first()).toBeVisible();
 });
 
 test("a stale forecast keeps its history and compares it with what happened", async ({ page }) => {

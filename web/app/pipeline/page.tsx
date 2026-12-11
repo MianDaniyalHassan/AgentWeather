@@ -160,7 +160,7 @@ export default function Pipeline() {
         <p>Each square is one run. Hover or tap a square to see when it ran.</p>
         <RunStrip label="Collect and save (steps 1–2)" runs={actions.hourly} />
         <RunStrip label="Forecast (step 3)" runs={actions.agents} />
-        <p className="legend"><i className="sq success" /> worked <i className="sq failure" /> failed <i className="sq skipped" /> skipped, waiting for step 2 <i className="sq running" /> running</p>
+        <p className="legend"><i className="sq success" /> worked <i className="sq failure" /> failed <i className="sq skipped" /> skipped, waiting for step 2 <i className="sq running" /> running <i className="sq" /> cancelled or other</p>
         <p><a href={`https://github.com/${repo}/actions`}>See every run on GitHub <ExternalLink size={14} aria-hidden="true" /></a></p>
       </section>
 
