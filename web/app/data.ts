@@ -40,13 +40,22 @@ const inputSchema = z.object({
   history: z.array(reading).min(1),
 });
 
+const forecastValues = z.object({
+  aqi: z.number(), temp: z.number(), rain: z.number(), humidity: z.number(),
+  precip: z.number(), uv: z.number(), wind_speed: z.number(), wind_dir: z.number(),
+});
+
+const pastForecast = z.object({
+  origin_time: timestamp,
+  target_time: timestamp,
+  forecast: forecastValues,
+  alerts: z.array(z.object({ metric: z.string(), level: z.string() })).default([]),
+});
+
 const forecastSchema = inputSchema.extend({
   origin_time: timestamp,
   target_time: timestamp,
-  forecast: z.object({
-    aqi: z.number(), temp: z.number(), rain: z.number(), humidity: z.number(),
-    precip: z.number(), uv: z.number(), wind_speed: z.number(), wind_dir: z.number(),
-  }),
+  forecast: forecastValues,
   report: z.string(),
   report_provider: z.string().optional(),
   alert_provider: z.string().optional(),
@@ -66,11 +75,13 @@ const forecastSchema = inputSchema.extend({
     threshold: z.number(), action: z.string(),
   })).default([]),
   drift_action: z.string().nullish(),
+  previous_forecasts: z.array(pastForecast).default([]),
 }).refine((value) => timeValue(value.target_time) - timeValue(value.origin_time) === 86_400_000);
 
 export type Inputs = z.infer<typeof inputSchema>;
 export type Forecast = z.infer<typeof forecastSchema>;
 export type Reading = z.infer<typeof reading>;
+export type PastForecast = z.infer<typeof pastForecast>;
 
 export const feedUrls = {
   inputs: source + "/dashboard-inputs/latest.json",

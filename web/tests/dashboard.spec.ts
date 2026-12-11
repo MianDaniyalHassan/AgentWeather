@@ -34,12 +34,16 @@ async function mockFeeds(page: Page, inputPayload?: unknown, forecastPayload?: u
 test("fresh API inputs remain visible while the forecast is archived", async ({ page }) => {
   await mockFeeds(page, inputs);
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Lahore" })).toBeVisible();
-  await expect(page.getByText(/API inputs through .*11 Dec 2026.*17:00 PKT/)).toBeVisible();
-  await expect(page.getByRole("strong").filter({ hasText: "146 US AQI" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Archived model forecast" })).toBeVisible();
-  await expect(page.getByText(/Valid 17 Nov 2026/)).toBeVisible();
-  await page.getByLabel("Metric").selectOption("temp");
+  await expect(page.getByRole("heading", { name: "Right now in Lahore" })).toBeVisible();
+  await expect(page.getByText("Measured at 5 pm")).toBeVisible();
+  await expect(page.getByRole("strong").filter({ hasText: "146 AQI" })).toBeVisible();
+  await expect(page.getByText("Unhealthy for sensitive groups").first()).toBeVisible();
+  await expect(page.getByText(/Waiting for a new forecast/)).toBeVisible();
+  await expect(page.getByText(/from our saved copy/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Forecast for Tue 17 Nov/ })).toBeVisible();
+  await expect(page.getByText(/Old forecast · made \d+ days ago/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Heads up/ })).toHaveCount(0);
+  await page.getByLabel("Show").selectOption("temp");
   await expect(page.getByLabel("Temperature chart")).toBeVisible();
   expect(await page.locator("body").evaluate((body) => body.scrollWidth <= window.innerWidth)).toBe(true);
 });
@@ -47,11 +51,14 @@ test("fresh API inputs remain visible while the forecast is archived", async ({ 
 test("fresh forecast and actual activity render independently of inputs", async ({ page }) => {
   await mockFeeds(page, inputs, forecast);
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Latest model forecast" })).toBeVisible();
-  await expect(page.locator(".forecast-metrics dd")).toHaveCount(8);
-  await expect(page.getByText("24-hour model prediction")).toBeVisible();
-  await expect(page.locator(".recharts-reference-dot-dot")).toBeVisible();
-  await page.getByRole("link", { name: "View guidance" }).click();
+  await expect(page.getByText("New forecast")).toBeVisible();
+  await expect(page.getByText(/Everything is up to date/)).toBeVisible();
+  await expect(page.locator(".forecast-metrics > div")).toHaveCount(8);
+  await expect(page.locator(".chart-legend").getByText("Forecast")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Heads up for Sat 12 Dec, 5 pm" })).toBeVisible();
+  await expect(page.getByText("Sample public guidance.")).toBeVisible();
+  await expect(page.getByText("A sample published model run.")).toBeVisible();
+  await page.getByRole("link", { name: "How it works" }).click();
   await expect(page.getByRole("heading", { name: "System status" })).toBeVisible();
   await page.getByText("General public", { exact: true }).click();
   await expect(page.getByText("Sample public guidance.")).toBeVisible();
@@ -62,8 +69,8 @@ test("fresh forecast and actual activity render independently of inputs", async 
 test("malformed hourly data does not prevent a valid forecast", async ({ page }) => {
   await mockFeeds(page, { history: [] }, forecast);
   await page.goto("/");
-  await expect(page.getByText("Hourly inputs unavailable")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Latest model forecast" })).toBeVisible();
+  await expect(page.getByText("Readings are not available right now")).toBeVisible();
+  await expect(page.getByText("New forecast")).toBeVisible();
 });
 
 test("visible dashboard refreshes the individual feeds", async ({ page }) => {
@@ -74,11 +81,11 @@ test("visible dashboard refreshes the individual feeds", async ({ page }) => {
   await page.route("https://raw.githubusercontent.com/**/dashboard-inputs/latest.json", (route) =>
     route.fulfill({ json: nextInput, headers: { "Access-Control-Allow-Origin": "*" } }));
   await page.goto("/");
-  await expect(page.getByRole("strong").filter({ hasText: "146 US AQI" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Archived model forecast" })).toBeVisible();
+  await expect(page.getByRole("strong").filter({ hasText: "146 AQI" })).toBeVisible();
+  await expect(page.getByText(/Old forecast/)).toBeVisible();
   nextInput = { ...inputs, history: [...history.slice(0, 1), { ...history[1], aqi: 157 }] };
   await page.clock.fastForward(300_001);
-  await expect(page.getByRole("strong").filter({ hasText: "157 US AQI" })).toBeVisible();
+  await expect(page.getByRole("strong").filter({ hasText: "157 AQI" })).toBeVisible();
 });
 
 test("stale input, stale forecast and research remain readable", async ({ page }) => {
@@ -87,12 +94,31 @@ test("stale input, stale forecast and research remain readable", async ({ page }
     ...forecast, origin_time: "2026-12-10T17:00:00", target_time: origin,
   });
   await page.goto("/");
-  await expect(page.getByText(/Last available API inputs .*10 Dec 2026/)).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Archived model forecast" })).toBeVisible();
+  await expect(page.getByText(/Last measured \d+ hours ago/)).toBeVisible();
+  await expect(page.getByText(/Old forecast · made \d+ hours ago/)).toBeVisible();
+  await expect(page.getByText(/New weather readings have also stopped/)).toBeVisible();
   await page.getByRole("link", { name: "Research" }).click();
   await expect(page.getByRole("heading", { name: "24-hour persistence baseline" })).toBeVisible();
   const figure = page.getByRole("img", { name: "Average by hour chart for Lahore" });
   await expect.poll(() => figure.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
   await page.getByText("Air quality · Standardized Ridge coefficients").click();
   await expect(page.getByText("us_aqi", { exact: true })).toBeVisible();
+});
+
+test("a stale forecast keeps its history and compares it with what happened", async ({ page }) => {
+  await mockFeeds(page, inputs, {
+    ...forecast, origin_time: "2026-12-10T18:00:00", target_time: "2026-12-11T18:00:00",
+    previous_forecasts: [{
+      origin_time: "2026-12-10T16:00:00", target_time: "2026-12-11T16:00:00",
+      forecast: { ...forecast.forecast, aqi: 139 }, alerts: [],
+    }],
+  });
+  await page.goto("/");
+  await expect(page.getByText(/Waiting for a new forecast/)).toBeVisible();
+  await expect(page.getByText(/Fresh weather readings still arrive every hour/)).toBeVisible();
+  await expect(page.getByRole("link", { name: "See what’s working" })).toBeVisible();
+  const row = page.getByRole("row").filter({ hasText: "Fri 11 Dec, 4 pm" });
+  await expect(row).toContainText("139 US AQI");
+  await expect(row).toContainText("142 US AQI");
+  await expect(row).toContainText("3 US AQI");
 });
