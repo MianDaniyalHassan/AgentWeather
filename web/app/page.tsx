@@ -222,7 +222,7 @@ function StatusBanner({ loading, fresh, inputsFresh, madeAt, lastInput, archived
     return <div className="status-banner ok" role="status">
       <CircleCheck size={20} aria-hidden="true" />
       <p><b>Everything is up to date.</b> This forecast was made {ago(madeAt, now)}.</p>
-      <Link href="/status/">How it works <ArrowRight size={15} aria-hidden="true" /></Link>
+      <Link href="/pipeline/">See how it works <ArrowRight size={15} aria-hidden="true" /></Link>
     </div>;
   }
   const last = madeAt === null ? "We don’t have a forecast to show yet."
@@ -232,6 +232,6 @@ function StatusBanner({ loading, fresh, inputsFresh, madeAt, lastInput, archived
   return <div className="status-banner waiting" role="status">
     <Hourglass size={20} aria-hidden="true" />
     <p><b>Waiting for a new forecast.</b> {last} {why}</p>
-    <Link href="/status/">See what’s working <ArrowRight size={15} aria-hidden="true" /></Link>
+    <Link href="/pipeline/">See what’s working <ArrowRight size={15} aria-hidden="true" /></Link>
   </div>;
 }

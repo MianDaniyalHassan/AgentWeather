@@ -6,7 +6,7 @@ import "./style.css";
 
 export const metadata: Metadata = {
   title: { default: "AgentWeather | Lahore", template: "%s | AgentWeather" },
-  description: "Hourly weather and air quality inputs, 24-hour model forecasts, and forecast research for Lahore.",
+  description: "Air quality and weather for Lahore right now, a 24-hour forecast, and how the forecasting pipeline is doing.",
 };
 
 export default function Layout({ children }: { children: ReactNode }) {
@@ -19,7 +19,7 @@ export default function Layout({ children }: { children: ReactNode }) {
             <Link href="/" className="brand"><span><CloudSun size={22} aria-hidden="true" /></span>AgentWeather</Link>
             <nav aria-label="Main navigation">
               <Link href="/"><LayoutDashboard size={17} aria-hidden="true" /> Overview</Link>
-              <Link href="/status/"><Activity size={17} aria-hidden="true" /> System status</Link>
+              <Link href="/pipeline/"><Activity size={17} aria-hidden="true" /> How it works</Link>
               <Link href="/research/"><FlaskConical size={17} aria-hidden="true" /> Research</Link>
             </nav>
           </div>

@@ -20,8 +20,33 @@ const forecast = {
   failed_llm_calls: [{ time: origin, agent: "report", provider: "sample", latency_ms: 100, failure: "Sample failure", fallback: "template" }],
 };
 
+type Conclusion = "success" | "failure" | "skipped";
+const ghRuns = (conclusion: Conclusion, count = 3) => ({
+  workflow_runs: Array.from({ length: count }, (_, i) => ({
+    id: 100 + i, run_number: 50 - i, status: "completed", conclusion,
+    created_at: new Date(Date.parse(now) - (i + 1) * 3_600_000).toISOString(),
+    updated_at: new Date(Date.parse(now) - (i + 1) * 3_600_000 + 300_000).toISOString(),
+    html_url: "https://github.com/example/run/" + (100 + i),
+  })),
+});
+const healthyActions = { hourly: "success", agents: "success", train: "success", ingestStep: "success" } as const;
+
+async function mockActions(page: Page, actions: { hourly: Conclusion; agents: Conclusion; train: Conclusion; ingestStep: Conclusion } = healthyActions) {
+  await page.route("https://api.github.com/**", (route) => {
+    const url = route.request().url();
+    const body = url.includes("/jobs")
+      ? { jobs: [{ steps: [
+        { name: 'Run python -m ingestion.hourly --dashboard-inputs "$RUNNER_TEMP/dashboard-inputs.json"', status: "completed", conclusion: actions.ingestStep },
+        { name: "Publish hourly Open-Meteo inputs", status: "completed", conclusion: "success" },
+      ] }] }
+      : ghRuns(url.includes("hourly.yml") ? actions.hourly : url.includes("agents.yml") ? actions.agents : actions.train);
+    return route.fulfill({ json: body, headers: { "Access-Control-Allow-Origin": "*" } });
+  });
+}
+
 async function mockFeeds(page: Page, inputPayload?: unknown, forecastPayload?: unknown) {
   await page.clock.setFixedTime(new Date(now));
+  await mockActions(page);
   for (const [branch, body] of [["dashboard-inputs", inputPayload], ["dashboard-forecast", forecastPayload]] as const) {
     await page.route(`https://raw.githubusercontent.com/**/${branch}/latest.json`, (route) =>
       body === undefined
@@ -58,10 +83,9 @@ test("fresh forecast and actual activity render independently of inputs", async 
   await expect(page.getByRole("heading", { name: "Heads up for Sat 12 Dec, 5 pm" })).toBeVisible();
   await expect(page.getByText("Sample public guidance.")).toBeVisible();
   await expect(page.getByText("A sample published model run.")).toBeVisible();
-  await page.getByRole("link", { name: "How it works" }).click();
-  await expect(page.getByRole("heading", { name: "System status" })).toBeVisible();
-  await page.getByText("General public", { exact: true }).click();
-  await expect(page.getByText("Sample public guidance.")).toBeVisible();
+  await page.getByRole("link", { name: "See how it works" }).click();
+  await expect(page.getByRole("heading", { name: "How AgentWeather works" })).toBeVisible();
+  await expect(page.getByText(/Everything is working/)).toBeVisible();
   await expect(page.getByText("Sample failure")).toBeVisible();
   await expect(page.getByText("0.200")).toBeVisible();
 });
@@ -121,4 +145,20 @@ test("a stale forecast keeps its history and compares it with what happened", as
   await expect(row).toContainText("139 US AQI");
   await expect(row).toContainText("142 US AQI");
   await expect(row).toContainText("3 US AQI");
+});
+
+test("pipeline page explains a Hopsworks outage in plain words", async ({ page }) => {
+  await mockFeeds(page, inputs);
+  await page.unroute("https://api.github.com/**");
+  await mockActions(page, { hourly: "failure", agents: "skipped", train: "failure", ingestStep: "failure" });
+  await page.goto("/status/");
+  await expect(page.getByRole("heading", { name: "How AgentWeather works" })).toBeVisible();
+  await expect(page.getByText(/Step 2, “Save it in Hopsworks”, is not working/)).toBeVisible();
+  await expect(page.getByText(/Hopsworks is not accepting new data/)).toBeVisible();
+  await expect(page.getByText(/failed at least 3 times in a row/)).toBeVisible();
+  await expect(page.getByText(/forecast helpers only start after step 2/)).toBeVisible();
+  await expect(page.getByText(/Showing the last forecast we have/)).toBeVisible();
+  await expect(page.getByText(/last training run stopped with an error/)).toBeVisible();
+  await expect(page.getByText(/Nothing to show yet/)).toBeVisible();
+  expect(await page.locator("body").evaluate((body) => body.scrollWidth <= window.innerWidth)).toBe(true);
 });
