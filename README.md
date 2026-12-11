@@ -2,13 +2,13 @@
 
 AgentWeather is a 24-hour forecast for Lahore, Pakistan. It predicts air quality, temperature, rainfall and rain chance, humidity, UV, wind speed, and wind direction. It also checks for hazards, turns the forecast into a short weather report, and tracks when model performance starts to slip.
 
-[Try the dashboard](#quick-start) · [Project status](#project-status) · [Architecture](#system-architecture) · [Models and results](#models--results) · [Configuration](#configuration)
+[Open the Vercel dashboard](https://agentweather-lahore.vercel.app/) · [Streamlit fallback](https://miandaniyalhassan-agentweather-dashboardapp-lknkso.streamlit.app/) · [Project status](#project-status) · [Architecture](#system-architecture) · [Models and results](#models--results) · [Configuration](#configuration)
 
-The [hosted dashboard](https://miandaniyalhassan-agentweather-dashboardapp-lknkso.streamlit.app/) reads hourly Open-Meteo inputs published by `hourly-ingestion` and completed model forecasts published by `agents`. The ingestion workflow publishes API inputs even if Hopsworks rejects a write. The next successful ingestion triggers the agents, which load the registered models and publish the forecast, alerts and available drift checks. Until then the dashboard shows the last published model forecast or the bundled archive. The data is cached for up to five minutes when the app reruns.
+The Vercel dashboard reads hourly Open-Meteo inputs published by `hourly-ingestion` and completed model forecasts published by `agents`. The ingestion workflow publishes API inputs even if Hopsworks rejects a write. The next successful ingestion triggers the agents, which load the registered models and publish the forecast, alerts and available drift checks. Until then the dashboard shows the last published model forecast or the bundled archive. Vercel serves the dashboard as static files, and the browser refreshes the feeds every five minutes while the tab is visible.
 
 ## Quick Start
 
-### Run the dashboard locally
+### Run the Streamlit fallback locally
 
 If you already have the project dependencies installed, run this from the repository root:
 
