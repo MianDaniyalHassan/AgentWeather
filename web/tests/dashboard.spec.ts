@@ -123,8 +123,7 @@ test("stale input, stale forecast and research remain readable", async ({ page }
   await expect(page.getByText(/New weather readings have also stopped/)).toBeVisible();
   await page.getByRole("link", { name: "Research" }).click();
   await expect(page.getByRole("heading", { name: "Which model forecasts best?" })).toBeVisible();
-  await expect(page.getByText(/Chosen: Ridge\. Its error is 18\.6% smaller than repeating yesterday/)).toBeVisible();
-  await expect(page.locator(".model-card")).toHaveCount(8);
+  await expect(page.locator(".chosen-list li")).toHaveCount(8);
   const figure = page.getByRole("img", { name: "A normal day chart for Lahore" });
   await figure.scrollIntoViewIfNeeded(); // charts load lazily, when they scroll into view
   await expect.poll(() => figure.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
@@ -163,5 +162,23 @@ test("pipeline page explains a Hopsworks outage in plain words", async ({ page }
   await expect(page.getByText(/Showing the last forecast we have/)).toBeVisible();
   await expect(page.getByText(/last training run stopped with an error/)).toBeVisible();
   await expect(page.getByText(/Nothing to show yet/)).toBeVisible();
+  expect(await page.locator("body").evaluate((body) => body.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test("models page compares every model and switches scores", async ({ page }) => {
+  await mockFeeds(page, inputs);
+  await page.goto("/");
+  await page.getByRole("link", { name: "Models" }).click();
+  await expect(page.getByRole("heading", { name: "Model comparison" })).toBeVisible();
+  await expect(page.getByText("6 of 7", { exact: true })).toBeVisible();
+  const aqi = page.locator(".score-table tbody tr").filter({ hasText: "Air quality" });
+  await expect(aqi.locator("td.best")).toContainText("24.52 AQI");
+  await expect(aqi.locator("td.chosen")).toContainText("25.27 AQI");
+  await page.getByRole("button", { name: "How much it explains (R²)" }).click();
+  await expect(aqi.locator("td.best")).toContainText("0.536");
+  await page.getByRole("button", { name: "Validation data (used to choose)" }).click();
+  await expect(aqi.locator("td.best")).toContainText("0.849");
+  await expect(page.locator(".model-card")).toHaveCount(7);
+  await expect(page.getByText(/were retrained\. None beat the saved models/)).toBeVisible();
   expect(await page.locator("body").evaluate((body) => body.scrollWidth <= window.innerWidth)).toBe(true);
 });

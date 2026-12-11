@@ -1,8 +1,9 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import type { Metadata } from "next";
 import Image from "next/image";
+import Link from "next/link";
 import { formatTime, metrics, type Metric } from "../data";
+import { modelNames } from "../models-info";
+import { loadResults, readProjectFile, simpleCsv } from "../results";
 
 export const metadata: Metadata = { title: "Research" };
 
@@ -24,19 +25,6 @@ const methods: Record<string, string> = {
   ridge_standardized_coefficient: "how much the forecast moves when this input changes (Ridge coefficients)",
   tree_shap: "average SHAP value: how much this input pushes each forecast (Tree SHAP)",
   lstm_window_permutation: "how much the forecast changes when this input's last 24 hours are swapped (permutation)",
-};
-
-const modelNames: Record<string, [string, string]> = {
-  naive: ["Repeat yesterday", "baseline"],
-  sarimax: ["SARIMAX", "statistical"],
-  ridge: ["Ridge", "classical ML"],
-  random_forest: ["Random Forest", "classical ML"],
-  logistic: ["Logistic regression", "classical ML"],
-  lstm: ["LSTM", "deep learning"],
-};
-const modelOrder = ["naive", "sarimax", "ridge", "random_forest", "logistic", "lstm"];
-const units: Partial<Record<Metric, string>> = {
-  aqi: "AQI", temp: "°C", precip: "mm", humidity: "%", uv: "", wind_speed: "km/h", wind_dir: "°",
 };
 
 const featureNames: Record<string, string> = {
@@ -70,55 +58,11 @@ type Provenance = {
   sampled_test_origins: number; artifact_sha256: Record<string, string>;
 };
 
-function readProjectFile(...parts: string[]) {
-  return readFileSync(join(process.cwd(), "..", ...parts), "utf8");
-}
-
-function simpleCsv(value: string) {
-  return value.trim().split(/\r?\n/).map((line) => line.split(","));
-}
-
-function records(...files: string[]) {
-  return files.flatMap((file) => {
-    const [header, ...rows] = simpleCsv(readProjectFile("training", "results", file));
-    return rows.map((row) => Object.fromEntries(header.map((column, i) => [column, row[i] ?? ""])));
-  });
-}
-
-function number(value: string | undefined) {
-  return value === undefined || value === "" ? null : Number(value);
-}
-
-function round(value: number | null, digits = 2) {
-  return value === null ? "—" : value.toFixed(digits);
-}
-
 export default function Research() {
-  const regression = records("classical_regression.csv", "statistical_regression.csv", "lstm_regression.csv");
-  const rain = records("classical_rain.csv", "lstm_rain.csv");
-  const chosen = Object.fromEntries(records("leaderboard.csv").map((row) => [row.target, row]));
+  const { targets, rainChosen } = loadResults();
   const [, ...importance] = simpleCsv(readProjectFile("notebooks", "figures", "explainability", "feature_importance.csv"));
   const provenance: { models: Provenance[] } = JSON.parse(readProjectFile("notebooks", "figures", "explainability", "model_provenance.json"));
-
-  const regressionTargets = ["aqi", "temp", "precip", "humidity", "uv", "wind_speed", "wind_dir"] as const;
-  const cards = regressionTargets.map((key) => {
-    const target = "target_" + key;
-    const rows = modelOrder.map((model) => {
-      const test = regression.find((r) => r.target === target && r.model === model && r.split === "test");
-      const val = regression.find((r) => r.target === target && r.model === model && r.split === "val");
-      return test ? { model, rmse: number(test.rmse)!, mae: number(test.mae), r2: number(test.r2), val: number(val?.rmse) } : null;
-    }).filter((row) => row !== null);
-    const best = chosen[target];
-    const testBest = rows.reduce((a, b) => (b.rmse < a.rmse ? b : a));
-    return { key, rows, chosen: best?.best_model, gain: number(best?.["test_gain_vs_naive_%"]), max: Math.max(...rows.map((r) => r.rmse)), testBest: testBest.model };
-  });
-  const rainRows = modelOrder.map((model) => {
-    const test = rain.find((r) => r.target === "target_rain" && r.model === model && r.split === "test");
-    return test && test.brier ? { model, brier: Number(test.brier), f1: number(test.f1), recall: number(test.recall), auc: number(test.roc_auc) } : null;
-  }).filter((row) => row !== null);
-  const rainMax = Math.max(...rainRows.map((r) => r.brier));
-  const rainChosen = chosen.target_rain?.best_model;
-  const rainTestBest = rainRows.reduce((a, b) => (b.brier < a.brier ? b : a)).model;
+  const beat = targets.filter((t) => (t.gain ?? 0) > 0).length;
 
   return (
     <>
@@ -130,53 +74,14 @@ export default function Research() {
         <a href="#models">Which model is best?</a><a href="#analysis">What the data shows</a><a href="#explanations">What the models pay attention to</a>
       </nav>
 
-      <section id="models" className="surface research-section">
+      <section id="models" className="surface research-section models-teaser">
         <h2>Which model forecasts best?</h2>
-        <p>For every reading we trained models from three families: statistical (SARIMAX), classical machine learning (Ridge, Random Forest) and deep learning (LSTM). Each is compared with the simplest guess: <b>repeat what it was at this hour yesterday</b>.</p>
-        <p>The bars show the typical error on test data the models never saw. <b>Shorter is better.</b> The chosen model is picked on separate validation data, then checked on the test data.</p>
-        <div className="model-grid">
-          {cards.map((card) => <article key={card.key} className="model-card">
-            <h3>{metrics[card.key].label}</h3>
-            <ul className="bars" aria-label={metrics[card.key].label + " test error by model"}>
-              {card.rows.map((row) => <li key={row.model} className={row.model === card.chosen ? "chosen" : row.model === "naive" ? "baseline" : ""}>
-                <span className="bar-name">{modelNames[row.model][0]} <small>{modelNames[row.model][1]}</small></span>
-                <span className="bar-track"><span className="bar-fill" style={{ width: `${(100 * row.rmse) / card.max}%` }} /></span>
-                <span className="bar-value">{round(row.rmse)} {units[card.key]}</span>
-              </li>)}
-            </ul>
-            {card.chosen && <p className="verdict">
-              <b>Chosen: {modelNames[card.chosen]?.[0] ?? card.chosen}.</b>{" "}
-              {card.gain === null ? "" : card.gain >= 0 ? `Its error is ${card.gain.toFixed(1)}% smaller than repeating yesterday.`
-                : `Its error is ${Math.abs(card.gain).toFixed(1)}% larger than repeating yesterday on the test data.`}
-              {card.key === "uv" && " Sunlight follows the same pattern every day, so repeating yesterday is very hard to beat."}
-              {card.key === "precip" && " Rain is rare and sudden, so every model has trouble with heavy showers."}
-            </p>}
-            {card.chosen && card.testBest !== card.chosen && <p className="test-note">Best on the test data: {modelNames[card.testBest][0]}. We choose on validation data, so the test stays a fair check.</p>}
-            <details className="data-details"><summary>All scores</summary><div className="table-wrap"><table>
-              <thead><tr><th scope="col">Model</th><th scope="col">Validation RMSE</th><th scope="col">Test RMSE</th><th scope="col">Test MAE</th><th scope="col">Test R²</th></tr></thead>
-              <tbody>{card.rows.map((row) => <tr key={row.model}><th scope="row">{modelNames[row.model][0]}</th>
-                <td>{round(row.val, 3)}</td><td>{round(row.rmse, 3)}</td><td>{round(row.mae, 3)}</td><td>{round(row.r2, 3)}</td></tr>)}</tbody>
-            </table></div></details>
-          </article>)}
-
-          <article className="model-card">
-            <h3>Chance of rain</h3>
-            <ul className="bars" aria-label="Rain chance Brier score by model">
-              {rainRows.map((row) => <li key={row.model} className={row.model === rainChosen ? "chosen" : ""}>
-                <span className="bar-name">{modelNames[row.model][0]} <small>{modelNames[row.model][1]}</small></span>
-                <span className="bar-track"><span className="bar-fill" style={{ width: `${(100 * row.brier) / rainMax}%` }} /></span>
-                <span className="bar-value">{round(row.brier, 3)}</span>
-              </li>)}
-            </ul>
-            <p className="verdict"><b>Chosen: {modelNames[rainChosen ?? ""]?.[0] ?? rainChosen}.</b> These bars are Brier scores: how far the rain chance was from what happened, where 0 is perfect. Repeating yesterday can only say yes or no, so it has no Brier score.</p>
-            {rainTestBest !== rainChosen && <p className="test-note">Best on the test data: {modelNames[rainTestBest][0]}. We choose on validation data, so the test stays a fair check.</p>}
-            <details className="data-details"><summary>All scores</summary><div className="table-wrap"><table>
-              <thead><tr><th scope="col">Model</th><th scope="col">Brier</th><th scope="col">F1</th><th scope="col">Recall</th><th scope="col">ROC AUC</th></tr></thead>
-              <tbody>{rainRows.map((row) => <tr key={row.model}><th scope="row">{modelNames[row.model][0]}</th>
-                <td>{round(row.brier, 3)}</td><td>{round(row.f1, 3)}</td><td>{round(row.recall, 3)}</td><td>{round(row.auc, 3)}</td></tr>)}</tbody>
-            </table></div></details>
-          </article>
-        </div>
+        <p>We trained statistical (SARIMAX), classical machine learning (Ridge, Random Forest) and deep learning (LSTM) models for every reading, and compared each with simply repeating yesterday. The chosen models beat that baseline for {beat} of {targets.length} readings.</p>
+        <ul className="chosen-list">
+          {targets.map((t) => <li key={t.key}><span>{metrics[t.key].label}</span><b>{modelNames[t.chosen]?.[0] ?? t.chosen}</b></li>)}
+          <li><span>{metrics.rain.label}</span><b>{modelNames[rainChosen]?.[0] ?? rainChosen}</b></li>
+        </ul>
+        <Link className="button-link" href="/models/">See the full model comparison</Link>
       </section>
 
       <section id="analysis" className="surface research-section">

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Activity, CloudSun, FlaskConical, LayoutDashboard } from "lucide-react";
+import { Activity, CloudSun, FlaskConical, LayoutDashboard, Trophy } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import "./style.css";
@@ -20,6 +20,7 @@ export default function Layout({ children }: { children: ReactNode }) {
             <nav aria-label="Main navigation">
               <Link href="/"><LayoutDashboard size={17} aria-hidden="true" /> Overview</Link>
               <Link href="/pipeline/"><Activity size={17} aria-hidden="true" /> How it works</Link>
+              <Link href="/models/"><Trophy size={17} aria-hidden="true" /> Models</Link>
               <Link href="/research/"><FlaskConical size={17} aria-hidden="true" /> Research</Link>
             </nav>
           </div>
