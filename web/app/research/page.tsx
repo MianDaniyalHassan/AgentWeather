@@ -3,7 +3,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { formatTime, metrics, type Metric } from "../data";
 import { modelNames } from "../models-info";
-import { loadResults, readProjectFile, simpleCsv } from "../results";
+import { loadEdaStats, loadResults, readProjectFile, simpleCsv } from "../results";
+import { SixFacts } from "./facts";
 
 export const metadata: Metadata = { title: "Research" };
 
@@ -63,6 +64,14 @@ export default function Research() {
   const [, ...importance] = simpleCsv(readProjectFile("notebooks", "figures", "explainability", "feature_importance.csv"));
   const provenance: { models: Provenance[] } = JSON.parse(readProjectFile("notebooks", "figures", "explainability", "model_provenance.json"));
   const beat = targets.filter((t) => (t.gain ?? 0) > 0).length;
+  const stats = loadEdaStats();
+  const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  const figureGrid = <div className="figure-grid">{figures.map(([file, title, insight]) => <figure key={file}>
+    <a href={"/project/" + file} aria-label={"Open full chart: " + title}>
+      <Image src={"/project/" + file} width={600} height={360} unoptimized alt={title + " chart for Lahore"} />
+    </a>
+    <figcaption><b>{title}</b><span>{insight}</span></figcaption>
+  </figure>)}</div>;
 
   return (
     <>
@@ -71,8 +80,14 @@ export default function Research() {
         <p>What we learned from almost three years of Lahore weather (January 2024 to November 2026, 25,194 hours), and how well each model forecasts.</p>
       </div>
       <nav className="jump-links" aria-label="Research sections">
-        <a href="#models">Which model is best?</a><a href="#analysis">What the data shows</a><a href="#explanations">What the models pay attention to</a>
+        {stats && <a href="#facts">Six facts</a>}<a href="#models">Which model is best?</a><a href="#analysis">{stats ? "All data charts" : "What the data shows"}</a><a href="#explanations">What the models pay attention to</a>
       </nav>
+
+      {stats && <section id="facts" className="surface research-section">
+        <h2>Lahore&apos;s weather in six facts</h2>
+        <p>From {stats.rows.toLocaleString("en-GB")} hourly readings, {day.format(Date.parse(stats.start.slice(0, 10)))} to {day.format(Date.parse(stats.end.slice(0, 10)))}. Hover a bar or point to see its value, and use the buttons to switch readings.</p>
+        <SixFacts stats={stats} />
+      </section>}
 
       <section id="models" className="surface research-section models-teaser">
         <h2>Which model forecasts best?</h2>
@@ -85,14 +100,15 @@ export default function Research() {
       </section>
 
       <section id="analysis" className="surface research-section">
-        <h2>What the data shows</h2>
-        <p>Charts from our exploratory data analysis. Select a chart to open it full size.</p>
-        <div className="figure-grid">{figures.map(([file, title, insight]) => <figure key={file}>
-          <a href={"/project/" + file} aria-label={"Open full chart: " + title}>
-            <Image src={"/project/" + file} width={600} height={360} unoptimized alt={title + " chart for Lahore"} />
-          </a>
-          <figcaption><b>{title}</b><span>{insight}</span></figcaption>
-        </figure>)}</div>
+        <h2>{stats ? "All charts from the data analysis" : "What the data shows"}</h2>
+        {stats ? <details className="data-details">
+          <summary>Show the 10 charts from the EDA notebook</summary>
+          <p>The original charts from our exploratory data analysis, including spreads, correlations and gaps. Select a chart to open it full size.</p>
+          {figureGrid}
+        </details> : <>
+          <p>Charts from our exploratory data analysis. Select a chart to open it full size.</p>
+          {figureGrid}
+        </>}
       </section>
 
       <section id="explanations" className="surface research-section">

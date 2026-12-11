@@ -124,6 +124,12 @@ test("stale input, stale forecast and research remain readable", async ({ page }
   await page.getByRole("link", { name: "Research" }).click();
   await expect(page.getByRole("heading", { name: "Which model forecasts best?" })).toBeVisible();
   await expect(page.locator(".chosen-list li")).toHaveCount(8);
+  await expect(page.getByRole("heading", { name: "Lahore's weather in six facts" })).toBeVisible();
+  await expect(page.locator(".chapter")).toHaveCount(6);
+  await expect(page.locator("#fact-3")).toContainText("53%");
+  await page.getByRole("group", { name: "Reading for the daily chart" }).getByRole("button", { name: "Temperature" }).click();
+  await expect(page.getByRole("img", { name: "Temperature through an average day" })).toBeVisible();
+  await page.getByText("Show the 10 charts from the EDA notebook").click();
   const figure = page.getByRole("img", { name: "A normal day chart for Lahore" });
   await figure.scrollIntoViewIfNeeded(); // charts load lazily, when they scroll into view
   await expect.poll(() => figure.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);

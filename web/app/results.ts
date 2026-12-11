@@ -3,6 +3,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { modelOrder, regressionTargets } from "./models-info";
+import type { EdaStats } from "./research/charts";
 
 export function readProjectFile(...parts: string[]) {
   return readFileSync(join(process.cwd(), "..", ...parts), "utf8");
@@ -56,4 +57,13 @@ export function loadResults() {
   })).sort((a, b) => modelOrder.indexOf(a.model) - modelOrder.indexOf(b.model));
 
   return { targets, rain: rainRows, rainChosen: leaderboard.target_rain?.best_model ?? "", registry: records("registry_log.csv") };
+}
+
+/** Summary numbers for the Research page, or null before `python -m training.eda_stats` has run. */
+export function loadEdaStats(): EdaStats | null {
+  try {
+    return JSON.parse(readProjectFile("training", "results", "eda_stats.json")) as EdaStats;
+  } catch {
+    return null;
+  }
 }
