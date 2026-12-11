@@ -1,0 +1,62 @@
+name: train
+
+on:
+  schedule:
+    - cron: "43 21 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: train
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      HOPSWORKS_API_KEY: ${{ secrets.HOPSWORKS_API_KEY }}
+      HOPSWORKS_PROJECT: ${{ secrets.HOPSWORKS_PROJECT }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install torch==2.13.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -r requirements.txt
+      - run: python -m training.train --refresh
+
+      # Commit the new scores and registry decisions so the dashboard's Models
+      # page is rebuilt with them. Pushes made with GITHUB_TOKEN do not start
+      # other workflows; Vercel rebuilds the site from the new main commit.
+      - name: Save training results to the repository
+        if: success() && github.ref_name == github.event.repository.default_branch
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          saved="$RUNNER_TEMP/results"
+          mkdir -p "$saved"
+          cp training/results/*.csv training/results/best_models.json "$saved/"
+          for attempt in 1 2 3; do
+            git fetch --no-tags --depth 1 origin "$BRANCH"
+            git switch --detach --force FETCH_HEAD
+            cp "$saved"/* training/results/
+            git add -f training/results/*.csv training/results/best_models.json
+            if git diff --cached --quiet; then
+              echo "Training results did not change."
+              exit 0
+            fi
+            git -c user.name='github-actions[bot]' \
+                -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+                commit -m "Update saved training results"
+            if git push origin "HEAD:refs/heads/$BRANCH"; then
+              exit 0
+            fi
+            echo "Push was rejected (main moved), retrying ($attempt/3)"
+            sleep $((attempt * 10))
+          done
+          exit 1

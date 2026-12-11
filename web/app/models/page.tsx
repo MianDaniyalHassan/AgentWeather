@@ -21,6 +21,7 @@ const registryWords: Record<string, (count: number) => string> = {
   kept_incumbent: (n) => `${n} models were retrained. None beat the saved models on validation data, so all the saved models were kept.`,
   promoted: (n) => `${n} new models beat the saved ones on validation data and replaced them.`,
   local_only: (n) => `${n} models were retrained on a local computer only, without uploading to the registry.`,
+  promotion_skipped: (n) => `${n} models were retrained, but the registry could not be checked safely, so the saved models were left unchanged.`,
 };
 
 function round(value: number | null, digits = 2) {
