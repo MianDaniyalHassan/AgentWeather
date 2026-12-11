@@ -4,7 +4,18 @@ AgentWeather is a 24-hour forecast for Lahore, Pakistan. It predicts air quality
 
 [Open the Vercel dashboard](https://agentweather-lahore.vercel.app/) · [Streamlit fallback](https://miandaniyalhassan-agentweather-dashboardapp-lknkso.streamlit.app/) · [Project status](#project-status) · [Architecture](#system-architecture) · [Models and results](#models--results) · [Configuration](#configuration)
 
-The Vercel dashboard reads hourly Open-Meteo inputs published by `hourly-ingestion` and completed model forecasts published by `agents`. The ingestion workflow publishes API inputs even if Hopsworks rejects a write. The next successful ingestion triggers the agents, which load the registered models and publish the forecast, alerts and available drift checks. Until then the dashboard shows the last published model forecast or the bundled archive. Vercel serves the dashboard as static files, and the browser refreshes the feeds every five minutes while the tab is visible.
+## From Streamlit to Vercel
+
+I built the Streamlit dashboard first so I could demo a saved forecast, alerts, drift checks and model explanations while Hopsworks was unavailable. That version still works as an offline demo. I moved the public dashboard to Vercel so visitors can open it without waiting for a Python app to wake up, and so the weather readings and model forecasts can update on their own schedules.
+
+The public site is a static Next.js app. GitHub Actions publishes the hourly Open-Meteo readings and completed model forecasts as two public JSON feeds. The browser refreshes those feeds every five minutes while the page is open, so hourly updates can appear without a site redeploy. The readings can still update when a Hopsworks write fails. In that case, the site labels the saved forecast with its age and explains why the next run is waiting.
+
+| Page | What you'll find |
+| --- | --- |
+| [Overview](https://agentweather-lahore.vercel.app/) | Latest readings, a two-day chart, the 24-hour forecast and report, and a comparison with actual readings once forecast history is available. |
+| [How it works](https://agentweather-lahore.vercel.app/pipeline/) | Status for each pipeline step based on public GitHub Actions runs, with recent ingestion and agent activity. |
+| [Models](https://agentweather-lahore.vercel.app/models/) | Model scores against the persistence baseline, with separate validation, test and rain results. |
+| [Research](https://agentweather-lahore.vercel.app/research/) | Six findings from the Lahore data, EDA charts and explanations for the saved models. |
 
 ## Quick Start
 
@@ -83,7 +94,7 @@ For scheduled runs on a fork, add the [GitHub Actions secrets](#github-actions-s
 
 ## Project Status
 
-The pipeline is implemented, and the dashboard works with a local snapshot. The latest changes were tested locally while access to the project's Hopsworks account was frozen.
+The public dashboard is deployed. I checked all four public pages on December 11, 2026. The later dashboard screenshots show hourly readings through 11 pm PKT, while the Overview still shows the archived forecast valid November 17 at 5 pm. The Pipeline screenshot shows 27 consecutive failures at the Hopsworks save step, with the forecast agents waiting. A December 11 local run produced all eight forecasts using fresh inputs and saved models. Publishing a fresh forecast still requires a successful Hopsworks write and agent run.
 
 ### What passed offline
 
@@ -94,12 +105,13 @@ The pipeline is implemented, and the dashboard works with a local snapshot. The 
 
 ### What still needs live verification
 
-1. Confirm Hopsworks access and verify that a test write completes and is readable.
-2. Watch three consecutive ingestion and agent runs. For each pair, check that raw and feature timestamps advance, the Forecast Ledger has eight outputs with model versions, and the next agent run restores its saved state. Read alert, report, LLM call and drift rows when the run emits them.
-3. Run training and read back fresh `registry_log` and `drift_reference` rows. Match the write timestamps and Hopsworks materialization results to the training run. An earlier training workflow finished green while both materialization jobs failed.
-4. After the ledger has enough scored forecasts, verify version-aware drift and the retraining cooldown against live data. Rebuild features with the current rules, refresh the benchmark and explanations, and connect the dashboard to live, read-only data before deploying it.
+1. Run the full Next.js build and Playwright suite against the latest dashboard changes.
+2. Confirm Hopsworks access and read back a completed test write. Watch three consecutive ingestion and agent cycles for advancing feature timestamps, eight versioned forecasts per origin and restored agent state.
+3. Confirm the first agent run publishes the forecast feed and the Overview switches off the archive without a redeploy. Check that forecast history accumulates and that forecast-versus-actual comparisons appear after each forecast reaches its 24-hour valid time.
+4. Run training and read back fresh `registry_log` and `drift_reference` rows. Match the Hopsworks materialization jobs and row timestamps to the training run. Then confirm the results commit reaches `main` and Vercel rebuilds Models and Research with the updated scores and EDA summary.
+5. Once the ledger has enough scored forecasts, verify model-version-aware drift and the retraining cooldown. Rebuild the feature history with the current rules and refresh the benchmark and saved-model explanations.
 
-The final project report covers the [brief](<AgentWeather_Project_Brief 4.pdf>), cached benchmark, EDA, saved-model explanations and dashboard. The Canva PDF is stored with the local project materials. For the last recorded live attempts, see [ingestion #204](https://github.com/MianDaniyalHassan/AgentWeather/actions/runs/48140230030), [agent run #181](https://github.com/MianDaniyalHassan/AgentWeather/actions/runs/48141224177) and [training #18](https://github.com/MianDaniyalHassan/AgentWeather/actions/runs/48009272189).
+The final Canva report draws on the [project brief](<AgentWeather_Project_Brief 4.pdf>), the benchmark, the EDA notebook, the model explanations and both dashboards. The PDF lives with the local project materials. For the December 11 checks, see the [hourly ingestion run](https://github.com/MianDaniyalHassan/AgentWeather/actions/runs/48834509078), [chained agent run](https://github.com/MianDaniyalHassan/AgentWeather/actions/runs/48835074705) and [training run](https://github.com/MianDaniyalHassan/AgentWeather/actions/runs/48770403224).
 
 ## Introduction
 
@@ -121,12 +133,12 @@ The alert thresholds live in Python, and the language model writes guidance for 
 | F6 | LangGraph agents: Forecast, Alert, Weather Report, Drift | ✅ Implemented |
 | F7 | Forecast Ledger, Agent Call Log, Drift Log | ✅ Implemented |
 | F8 | GitHub Actions: hourly ingestion, chained agents, daily training | ✅ Implemented |
-| F9 | Streamlit dashboard | ✅ Local offline dashboard |
+| F9 | Public dashboard and offline demo | Vercel deployed. Streamlit serves the offline snapshot. Fresh model publication is pending. |
 | F10 | Model explanations | ✅ Standardized Ridge coefficients, Tree SHAP and LSTM permutation sensitivity |
 
 ### Scope
 
-The project forecasts one city at a time. The current settings are Lahore and `Asia/Karachi` in [`config.py`](config.py). GitHub Actions runs the pipeline as scheduled Python jobs, and Hopsworks stores the live data, model versions and state. Streamlit provides a separate local dashboard.
+The project forecasts one city at a time. The current settings are Lahore and `Asia/Karachi` in [`config.py`](config.py). GitHub Actions runs the pipeline as scheduled Python jobs, and Hopsworks stores the live data, model versions and state. The public dashboard lives in [`web/`](web/README.md). Streamlit provides the offline demo.
 
 ---
 
@@ -739,7 +751,7 @@ For a fork, add these under **Settings → Secrets and variables → Actions**:
 
 ## Known Limitations
 
-- **The dashboard runs offline.** It displays a saved local forecast and simulated failure and drift events. A live connection and deployment remain open.
+- **The public forecast is stale while Hopsworks rejects writes.** Vercel still displays hourly inputs when GitHub Actions publishes them. The Streamlit demo uses a saved forecast and clearly labeled simulated failure and drift events.
 - **UV forecasts do not beat the naive baseline** on the test split (see [results](#models--results)).
 - **Wind direction is hard.** Errors of 70°+ are only a small improvement over persistence; a circular quantity this noisy at 24 h is intrinsically difficult.
 - **Rain is an imbalanced problem.** Most hours are dry, so precision is low (0.25) even though recall is good (0.70).
@@ -814,10 +826,10 @@ Run <code>python -m agents.drift --backtest</code> to see how often the rule wou
 ## Roadmap
 
 **Phase 1: Serving layer**
-- [x] Local Streamlit dashboard with 24-hour forecasts, weather report and alerts
-- [x] Offline views for drift events and failed LLM calls
-- [ ] Connect the dashboard to live Hopsworks data, including registry decisions
-- [ ] Deploy on Streamlit Community Cloud or HuggingFace Spaces
+- [x] Deploy the Vercel dashboard with public input and forecast feeds
+- [x] Keep Streamlit as an offline demo with simulated drift and failed LLM calls
+- [ ] Verify fresh forecast publication, history and forecast-versus-actual comparisons
+- [ ] Verify that successful nightly training refreshes Models and Research on Vercel
 
 **Phase 2: Explainability**
 - [x] Standardized Ridge coefficients and Tree SHAP for the UV Random Forest
